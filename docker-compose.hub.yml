@@ -1,0 +1,17 @@
+services:
+  dabu:
+    image: lyfie/dabu:${DABU_TAG:-latest}
+    container_name: dabu
+    restart: unless-stopped
+    ports:
+      - "${DABU_PORT:-8080}:8080"
+    volumes:
+      - dabu-data:/data
+    environment:
+      TZ: UTC
+      PUID: "1000"
+      PGID: "1000"
+    stop_grace_period: 30s
+
+volumes:
+  dabu-data:

@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+project="dabu-smoke-$$"
+port="${DABU_PORT:-18080}"
+base="http://127.0.0.1:$port"
+cookies=$(mktemp)
+compose=(docker compose --project-directory "$repo" -f "$repo/docker-compose.yml" -p "$project")
+
+export DABU_PORT="$port"
+export PUID="${PUID:-1234}"
+export PGID="${PGID:-1234}"
+
+cleanup() {
+    "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+    rm -f "$cookies"
+}
+trap cleanup EXIT
+
+step() {
+    printf '%-58s' "$1"
+}
+
+pass() {
+    echo "ok"
+}
+
+fail() {
+    echo "FAILED: $1"
+    "${compose[@]}" logs --no-color | tail -40
+    exit 1
+}
+
+status_of() {
+    curl -s -o /dev/null -w '%{http_code}' -b "$cookies" -c "$cookies" "$@"
+}
+
+json() {
+    curl -s -b "$cookies" -c "$cookies" "$@"
+}
+
+step "Start with docker compose up -d on a fresh volume"
+"${compose[@]}" up -d --build --wait --quiet-pull >/dev/null 2>&1 || fail "compose up did not become healthy"
+pass
+
+step "Health answers ok"
+health=$(json "$base/health")
+[[ $health == *'"status":"ok"'* && $health == *'"database":"ok"'* ]] || fail "$health"
+pass
+
+step "A fresh server asks for setup"
+[[ $(json "$base/api/v1/setup") == '{"required":true}' ]] || fail "setup not required"
+pass
+
+step "The web app is served"
+[[ $(json "$base/") == *'<div id="root">'* ]] || fail "index.html missing"
+pass
+
+step "Setup creates the first account"
+code=$(status_of -H 'Content-Type: application/json' \
+    -d '{"userName":"smoke","displayName":"Smoke Test","password":"correct horse battery"}' "$base/api/v1/setup")
+[[ $code == 201 ]] || fail "setup returned $code"
+pass
+
+step "A second setup is refused"
+code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    -d '{"userName":"other","displayName":"Other","password":"correct horse battery"}' "$base/api/v1/setup")
+[[ $code == 409 ]] || fail "second setup returned $code"
+pass
+
+step "Signed-out requests are refused"
+[[ $(curl -s -o /dev/null -w '%{http_code}' "$base/api/v1/me") == 401 ]] || fail "me without a session"
+pass
+
+step "The session survives a container restart"
+"${compose[@]}" restart >/dev/null 2>&1
+for _ in $(seq 1 30); do
+    [[ $(curl -s -o /dev/null -w '%{http_code}' "$base/health") == 200 ]] && break
+    sleep 1
+done
+[[ $(json "$base/api/v1/me") == *'"userName":"smoke"'* ]] || fail "session lost after restart"
+pass
+
+step "Sign in works after the restart"
+code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    -d '{"userName":"smoke","password":"correct horse battery"}' "$base/api/v1/session")
+[[ $code == 200 ]] || fail "sign in returned $code"
+pass
+
+step "Data files belong to PUID:PGID ($PUID:$PGID)"
+owner=$("${compose[@]}" exec -T dabu stat -c %u:%g /data/dabu.db)
+[[ $owner == "$PUID:$PGID" ]] || fail "dabu.db is owned by $owner"
+pass
+
+step "The server process does not run as root"
+process_uid=$("${compose[@]}" exec -T dabu sh -c 'stat -c %u /proc/$(pgrep -f Dabu.Api.dll | head -n 1)')
+[[ $process_uid == "$PUID" ]] || fail "server runs as uid $process_uid"
+pass
+
+echo "Smoke test passed."

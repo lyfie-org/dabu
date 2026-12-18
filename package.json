@@ -1,0 +1,10 @@
+{
+  "name": "dabu",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev:api": "dotnet run --project dabu.api/src/Dabu.Api",
+    "dev:web": "pnpm --filter dabu-web dev",
+    "build:web": "pnpm --filter dabu-web build"
+  }
+}

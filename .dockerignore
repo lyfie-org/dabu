@@ -1,0 +1,6 @@
+.git
+**/bin
+**/obj
+**/node_modules
+**/TestResults
+dabu.api/src/Dabu.Api/wwwroot

@@ -4,6 +4,13 @@ Thumbs.db
 .vscode/
 .idea/
 
+bin/
+obj/
+TestResults/
+node_modules/
+*.tsbuildinfo
+dabu.api/src/Dabu.Api/wwwroot/
+
 *.db
 *.db-journal
 *.db-shm

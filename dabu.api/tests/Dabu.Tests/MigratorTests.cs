@@ -1,0 +1,110 @@
+using Dabu.Data;
+using Dabu.Data.Migrations;
+using Dabu.Tests.Support;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Dabu.Tests;
+
+public sealed class MigratorTests : IDisposable
+{
+    private static readonly Migration CreateNotes = new(1, "notes", "create table note (id integer primary key, body text not null) strict;");
+    private static readonly Migration AddTitle = new(2, "title", "alter table note add column title text;");
+    private static readonly Migration Broken = new(3, "broken", "alter table note add column color text; alter table missing add column x text;");
+
+    private readonly DataDirectory directory = new(ScratchFolder.Create());
+    private readonly Migrator migrator;
+    private readonly SqliteDatabase database;
+
+    public MigratorTests()
+    {
+        database = new SqliteDatabase(directory);
+        migrator = new Migrator(database, directory, TimeProvider.System, NullLogger<Migrator>.Instance);
+    }
+
+    [Fact]
+    public void AFreshDatabaseIsMigratedWithoutASnapshot()
+    {
+        migrator.Apply([CreateNotes]);
+
+        Assert.Equal(["note", "schema_migration"], Tables());
+        Assert.False(Directory.Exists(directory.SnapshotFolder));
+    }
+
+    [Fact]
+    public void UpgradingAnExistingDatabaseTakesASnapshotFirst()
+    {
+        migrator.Apply([CreateNotes]);
+
+        migrator.Apply([CreateNotes, AddTitle]);
+
+        var snapshot = Assert.Single(Directory.GetFiles(directory.SnapshotFolder));
+        Assert.Contains("before-v2", snapshot);
+        Assert.Equal(["note", "schema_migration"], Tables(snapshot));
+    }
+
+    [Fact]
+    public void AFailedMigrationChangesNothingAndNamesTheSnapshot()
+    {
+        migrator.Apply([CreateNotes]);
+
+        var failure = Assert.Throws<MigrationFailedException>(() => migrator.Apply([CreateNotes, AddTitle, Broken]));
+
+        Assert.NotNull(failure.Snapshot);
+        Assert.True(File.Exists(failure.Snapshot));
+        Assert.Equal(["body", "id"], Columns("note"));
+    }
+
+    [Fact]
+    public void ApplyingTheSameMigrationsTwiceDoesNothing()
+    {
+        migrator.Apply([CreateNotes, AddTitle]);
+
+        migrator.Apply([CreateNotes, AddTitle]);
+
+        Assert.False(Directory.Exists(directory.SnapshotFolder));
+    }
+
+    [Fact]
+    public void TheShippedMigrationsApplyCleanly()
+    {
+        migrator.Apply(Migrator.Embedded);
+
+        Assert.Equal(["app_user", "data_protection_key", "schema_migration"], Tables());
+    }
+
+    private List<string> Tables(string? file = null)
+    {
+        using var connection = new SqliteConnection($"Data Source={file ?? directory.DatabaseFile}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "select name from sqlite_schema where type = 'table' order by name";
+        return Read(command);
+    }
+
+    private List<string> Columns(string table)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"select name from pragma_table_info('{table}') order by name";
+        return Read(command);
+    }
+
+    private static List<string> Read(SqliteCommand command)
+    {
+        using var reader = command.ExecuteReader();
+        var names = new List<string>();
+        while (reader.Read())
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(directory.Root, recursive: true);
+    }
+}

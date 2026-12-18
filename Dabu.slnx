@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="dabu.api/src/Dabu.Core/Dabu.Core.csproj" />
+    <Project Path="dabu.api/src/Dabu.Data/Dabu.Data.csproj" />
+    <Project Path="dabu.api/src/Dabu.Api/Dabu.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="dabu.api/tests/Dabu.Tests/Dabu.Tests.csproj" />
+  </Folder>
+</Solution>
