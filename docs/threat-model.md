@@ -1,0 +1,48 @@
+# Threat model
+
+Dabu keeps a household's financial records on a server the household runs. This page says what it protects, what it does not, and how to run it safely.
+
+## Who can read your data
+
+- **Whoever runs the server can read everything.** The database in `/data` is not encrypted at rest. Anyone with access to the host, the Docker volume or a copy of it can read every account and transaction. Protect the machine and its backups the way you would protect your bank statements.
+- **Administrators in Dabu** add and disable people in the household. They cannot read another person's password.
+- **People in the same household** each have their own settings and sessions, and will see only their own accounts and the ones shared with them. That separation is enforced by the server, not by encryption, so it does not hold against the server's operator.
+
+## Signing in
+
+- Passwords are hashed with PBKDF2 and never stored or logged in plain text.
+- After 5 failed sign-ins for one username, or 20 from one address, within 15 minutes, sign-in is refused until the window passes, even with the right password.
+- Sessions are stored on the server and last 14 days from the last visit. Each person can see their signed-in devices and sign any of them out. Disabling a person ends all their sessions at once.
+- Session cookies are HTTP-only and SameSite=Strict, and they are marked Secure when Dabu is reached over HTTPS.
+- Two-factor sign-in, passkeys and single sign-on are planned. Passkeys will only work over HTTPS.
+
+## Reaching Dabu from outside your home
+
+Do not expose Dabu directly to the internet. In order of preference:
+
+1. **A private network such as Tailscale or WireGuard.** Only your own devices can reach the server, and traffic is encrypted end to end.
+2. **A reverse proxy with HTTPS on your own domain**, such as Caddy, nginx or Traefik. Set `DABU_TRUSTED_PROXIES` to the proxy's address or network, for example `172.16.0.0/12` for a proxy in another Docker container, so Dabu sees the real client address and knows the connection is HTTPS.
+3. **Cloudflare Tunnel or a similar hosted tunnel.** It works, but the tunnel provider decrypts your traffic at its edge and can see everything you send.
+
+Dabu ignores `X-Forwarded-For` and `X-Forwarded-Proto` from any address that is not listed as a trusted proxy.
+
+## In the browser
+
+Every response carries a strict Content Security Policy: scripts, styles, fonts and images load only from the Dabu server itself, nothing can be embedded in another site's frame, and no third-party code runs. Fonts are served by Dabu, not by a font service.
+
+## Connections Dabu makes
+
+Your financial data never leaves the server. Dabu makes one outbound connection on its own:
+
+- **A daily check for a new release.** Dabu asks GitHub for the latest release of `lyfie-org/dabu`. The request carries no identifier, no version number and nothing about your server or your data; GitHub sees only your address, as with any web request. Set `DABU_UPDATE_CHECK=false` to turn it off.
+
+Any future feature that connects out, such as fetching exchange rates, will be listed here and can be turned off.
+
+## Storage
+
+- Dabu refuses to start when its data folder is on a network filesystem such as NFS or SMB, where SQLite can corrupt data, unless `DABU_ALLOW_NETWORK_FS=true` is set.
+- Before every database upgrade, Dabu saves a copy of the database in `/data/snapshots`. A failed upgrade changes nothing.
+
+## Reporting a vulnerability
+
+Please report security problems privately through GitHub's "Report a vulnerability" button on the repository's Security tab, not in a public issue.

@@ -1,4 +1,4 @@
-using System.Reflection;
+using Dabu.Api.Hosting;
 using Dabu.Data;
 using Dabu.Data.Storage;
 
@@ -6,9 +6,6 @@ namespace Dabu.Api.Health;
 
 public static class HealthEndpoints
 {
-    private static readonly string Version = typeof(HealthEndpoints).Assembly
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
-
     public static void MapHealthEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/health", Check).AllowAnonymous();
@@ -20,7 +17,7 @@ public static class HealthEndpoints
         var writable = DataDirectoryIsWritable(directory);
         var report = new HealthReport(
             databaseOk && writable ? "ok" : "failing",
-            Version,
+            AppVersion.Current,
             databaseOk ? "ok" : "failing",
             writable,
             FileSystemProbe.TypeOf(directory.Root));

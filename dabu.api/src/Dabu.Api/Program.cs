@@ -1,6 +1,10 @@
 using Dabu.Api.Accounts;
 using Dabu.Api.Health;
 using Dabu.Api.Hosting;
+using Dabu.Api.Jobs;
+using Dabu.Api.Settings;
+using Dabu.Api.Updates;
+using Dabu.Core.Jobs;
 using Dabu.Core.Users;
 using Dabu.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -16,7 +20,27 @@ builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddSessionCookie();
 builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(SessionCookie.AdminPolicy, policy => policy.RequireRole("admin"));
+
+builder.Services.AddSingleton(provider => UpdateCheckSettings.From(
+    provider.GetRequiredService<IConfiguration>(),
+    provider.GetRequiredService<IHostEnvironment>()));
+builder.Services.AddHttpClient<UpdateChecker>();
+builder.Services.AddSingleton<JobRunner>();
+builder.Services.AddTransient<IJobHandler, HousekeepingJob>();
+builder.Services.AddTransient<IJobHandler, UpdateCheckJob>();
+builder.Services.AddHostedService<JobWorker>();
+
+try
+{
+    builder.Services.AddTrustedProxies(builder.Configuration);
+}
+catch (StartupRefusedException exception)
+{
+    Console.Error.WriteLine($"Dabu cannot start: {exception.Message}");
+    return 1;
+}
 
 var app = builder.Build();
 
@@ -30,6 +54,8 @@ catch (StartupRefusedException exception)
     return 1;
 }
 
+app.UseForwardedHeaders();
+app.UseSecurityHeaders();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
@@ -37,6 +63,10 @@ app.UseAuthorization();
 
 app.MapHealthEndpoints();
 app.MapAccountEndpoints();
+app.MapSessionEndpoints();
+app.MapUserEndpoints();
+app.MapSettingsEndpoints();
+app.MapUpdateEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

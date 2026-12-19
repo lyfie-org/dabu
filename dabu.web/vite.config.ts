@@ -8,6 +8,7 @@ export default defineConfig({
   build: {
     outDir: '../dabu.api/src/Dabu.Api/wwwroot',
     emptyOutDir: true,
+    assetsInlineLimit: 0,
   },
   server: {
     proxy: {

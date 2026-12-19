@@ -2,6 +2,27 @@ export type CurrentUser = {
   id: string;
   userName: string;
   displayName: string;
+  role: 'admin' | 'member';
+};
+
+export type DateFormat = 'iso' | 'dmy' | 'mdy';
+
+export type PersonalSettings = {
+  locale: string | null;
+  baseCurrency: string | null;
+  dateFormat: DateFormat | null;
+  weekStart: number | null;
+  monthStartDay: number;
+  financialYearStartMonth: number;
+};
+
+export type Session = {
+  id: string;
+  userAgent: string | null;
+  address: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
 };
 
 export type SetupStatus = {
@@ -60,4 +81,9 @@ export const api = {
   signIn: (credentials: Credentials) => send<CurrentUser>('POST', '/api/v1/session', credentials),
   signOut: () => send<undefined>('DELETE', '/api/v1/session'),
   currentUser: () => send<CurrentUser>('GET', '/api/v1/me'),
+  settings: () => send<PersonalSettings>('GET', '/api/v1/settings'),
+  saveSettings: (settings: PersonalSettings) => send<PersonalSettings>('PUT', '/api/v1/settings', settings),
+  sessions: () => send<Session[]>('GET', '/api/v1/sessions'),
+  endSession: (id: string) => send<undefined>('DELETE', `/api/v1/sessions/${id}`),
+  endOtherSessions: () => send<{ ended: number }>('DELETE', '/api/v1/sessions/others'),
 };

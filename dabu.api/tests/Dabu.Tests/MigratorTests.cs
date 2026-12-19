@@ -70,7 +70,41 @@ public sealed class MigratorTests : IDisposable
     {
         migrator.Apply(Migrator.Embedded);
 
-        Assert.Equal(["app_user", "data_protection_key", "schema_migration"], Tables());
+        Assert.Contains("app_user", Tables());
+        Assert.Contains("household", Tables());
+    }
+
+    [Fact]
+    public void UpgradingFromVersionOneMakesTheExistingUserAnAdministratorOfAHousehold()
+    {
+        migrator.Apply(Migrator.Embedded.Where(migration => migration.Version == 1).ToList());
+        using (var connection = database.Open())
+        using (var insert = connection.CreateCommand())
+        {
+            insert.CommandText = """
+                insert into app_user (id, user_name, display_name, password_hash, created_at)
+                values (randomblob(16), 'asha', 'Asha', 'hash', 1766000000123)
+                """;
+            insert.ExecuteNonQuery();
+        }
+
+        migrator.Apply(Migrator.Embedded);
+
+        using var check = database.Open();
+        using var query = check.CreateCommand();
+        query.CommandText = """
+            select app_user.role, household.name, household.id, household.created_at
+            from app_user join household on household.id = app_user.household_id
+            """;
+        using var reader = query.ExecuteReader();
+        Assert.True(reader.Read());
+        var householdId = (byte[])reader.GetValue(2);
+        Assert.Equal("admin", reader.GetString(0));
+        Assert.Equal("Home", reader.GetString(1));
+        Assert.Equal(0x70, householdId[6] & 0xF0);
+        Assert.Equal(0x80, householdId[8] & 0xC0);
+        Assert.Equal(1766000000123, new Guid(householdId, bigEndian: true).ToString("N")[..12] is var prefix ? Convert.ToInt64(prefix, 16) : 0);
+        Assert.Single(Directory.GetFiles(directory.SnapshotFolder));
     }
 
     private List<string> Tables(string? file = null)

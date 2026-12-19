@@ -6,9 +6,17 @@ public static class Requests
 {
     public const string Password = "correct horse battery";
 
-    public static Task<HttpResponseMessage> CreateFirstAccount(this HttpClient client, string userName = "asha", string password = Password) =>
-        client.PostAsJsonAsync("/api/v1/setup", new { userName, displayName = "Asha", password }, TestContext.Current.CancellationToken);
+    public static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    public static Task<HttpResponseMessage> SignIn(this HttpClient client, string userName, string password) =>
-        client.PostAsJsonAsync("/api/v1/session", new { userName, password }, TestContext.Current.CancellationToken);
+    public static Task<HttpResponseMessage> CreateFirstAccount(this HttpClient client, string userName = "asha", string password = Password) =>
+        client.PostAsJsonAsync("/api/v1/setup", new { userName, displayName = "Asha", password }, Cancellation);
+
+    public static Task<HttpResponseMessage> CreateMember(this HttpClient client, string userName, string password = Password) =>
+        client.PostAsJsonAsync("/api/v1/users", new { userName, displayName = userName, password }, Cancellation);
+
+    public static Task<HttpResponseMessage> SignIn(this HttpClient client, string userName, string password = Password) =>
+        client.PostAsJsonAsync("/api/v1/session", new { userName, password }, Cancellation);
+
+    public static async Task<T> ReadAsync<T>(this HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<T>(Cancellation))!;
 }

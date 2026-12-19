@@ -6,6 +6,7 @@ project="dabu-smoke-$$"
 port="${DABU_PORT:-18080}"
 base="http://127.0.0.1:$port"
 cookies=$(mktemp)
+phone=$(mktemp)
 compose=(docker compose --project-directory "$repo" -f "$repo/docker-compose.yml" -p "$project")
 
 export DABU_PORT="$port"
@@ -14,7 +15,7 @@ export PGID="${PGID:-1234}"
 
 cleanup() {
     "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
-    rm -f "$cookies"
+    rm -f "$cookies" "$phone"
 }
 trap cleanup EXIT
 
@@ -86,6 +87,43 @@ step "Sign in works after the restart"
 code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
     -d '{"userName":"smoke","password":"correct horse battery"}' "$base/api/v1/session")
 [[ $code == 200 ]] || fail "sign in returned $code"
+pass
+
+step "Responses carry a strict content security policy"
+headers=$(curl -s -D - -o /dev/null "$base/")
+[[ ${headers,,} == *"content-security-policy: default-src 'self'"* ]] || fail "no CSP header"
+pass
+
+step "Personal settings are saved and read back"
+code=$(status_of -X PUT -H 'Content-Type: application/json' \
+    -d '{"locale":"en-IN","baseCurrency":"INR","dateFormat":"dmy","weekStart":1,"monthStartDay":1,"financialYearStartMonth":4}' \
+    "$base/api/v1/settings")
+[[ $code == 200 ]] || fail "saving settings returned $code"
+[[ $(json "$base/api/v1/settings") == *'"financialYearStartMonth":4'* ]] || fail "settings not read back"
+pass
+
+step "A second device can be signed out from the first"
+curl -s -o /dev/null -c "$phone" -H 'Content-Type: application/json' \
+    -d '{"userName":"smoke","password":"correct horse battery"}' "$base/api/v1/session"
+sessions=$(json "$base/api/v1/sessions")
+[[ $(grep -o '"current"' <<<"$sessions" | wc -l) -ge 2 ]] || fail "expected two sessions: $sessions"
+[[ $(status_of -X DELETE "$base/api/v1/sessions/others") == 200 ]] || fail "ending other sessions failed"
+[[ $(curl -s -o /dev/null -w '%{http_code}' -b "$phone" "$base/api/v1/me") == 401 ]] || fail "phone still signed in"
+[[ $(status_of "$base/api/v1/me") == 200 ]] || fail "this device was signed out too"
+pass
+
+step "Repeated wrong passwords are throttled"
+for _ in 1 2 3 4 5; do
+    curl -s -o /dev/null -H 'Content-Type: application/json' \
+        -d '{"userName":"nobody","password":"wrong password"}' "$base/api/v1/session"
+done
+code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    -d '{"userName":"nobody","password":"wrong password"}' "$base/api/v1/session")
+[[ $code == 429 ]] || fail "sixth failure returned $code"
+pass
+
+step "The update status reports the running version"
+[[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass
 
 step "Data files belong to PUID:PGID ($PUID:$PGID)"

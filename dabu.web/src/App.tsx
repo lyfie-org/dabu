@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router';
 import { api, ApiError, type CurrentUser } from './api';
+import { AppShell } from './components/AppShell';
 import { HomeScreen } from './screens/HomeScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { SignInScreen } from './screens/SignInScreen';
+import { SettingsScreen } from './screens/settings/SettingsScreen';
 import { useTheme } from './useTheme';
 
 type View =
   | { screen: 'loading' }
   | { screen: 'setup' }
   | { screen: 'signIn' }
-  | { screen: 'home'; user: CurrentUser }
+  | { screen: 'signedIn'; user: CurrentUser }
   | { screen: 'unavailable'; message: string };
 
 async function findStartingView(): Promise<View> {
@@ -18,7 +21,7 @@ async function findStartingView(): Promise<View> {
     if (status.required) {
       return { screen: 'setup' };
     }
-    return { screen: 'home', user: await api.currentUser() };
+    return { screen: 'signedIn', user: await api.currentUser() };
   } catch (failure) {
     if (failure instanceof ApiError && failure.status === 401) {
       return { screen: 'signIn' };
@@ -43,7 +46,7 @@ export function App() {
     };
   }, []);
 
-  const showHome = (user: CurrentUser) => setView({ screen: 'home', user });
+  const showSignedIn = (user: CurrentUser) => setView({ screen: 'signedIn', user });
 
   async function signOut() {
     await api.signOut();
@@ -54,11 +57,19 @@ export function App() {
     case 'loading':
       return null;
     case 'setup':
-      return <SetupScreen onSignedIn={showHome} />;
+      return <SetupScreen onSignedIn={showSignedIn} />;
     case 'signIn':
-      return <SignInScreen onSignedIn={showHome} />;
-    case 'home':
-      return <HomeScreen user={view.user} theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut} />;
+      return <SignInScreen onSignedIn={showSignedIn} />;
+    case 'signedIn':
+      return (
+        <AppShell theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut}>
+          <Routes>
+            <Route path="/" element={<HomeScreen user={view.user} />} />
+            <Route path="/settings" element={<SettingsScreen />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AppShell>
+      );
     case 'unavailable':
       return (
         <main className="gate">

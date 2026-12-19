@@ -1,25 +1,25 @@
+using Dabu.Core.Audit;
 using Dabu.Core.Users;
 using Dabu.Tests.Support;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Dabu.Tests;
 
-public sealed class UserStoreTests : IAsyncDisposable
+public sealed class UserStoreTests : IDisposable
 {
-    private readonly DabuFactory factory = new();
+    private readonly DataServices data = new();
 
     [Fact]
-    public async Task AUserRoundTripsWithIdAndTimestampIntact()
+    public async Task AUserRoundTripsWithIdsRoleAndTimestampIntact()
     {
-        var users = factory.Services.GetRequiredService<IUserStore>();
+        var users = data.Get<IUserStore>();
         var createdAt = DateTimeOffset.FromUnixTimeMilliseconds(1_765_000_000_123);
-        var user = new User(Guid.CreateVersion7(createdAt), "ravi", "Ravi", "hash", createdAt);
+        var user = new User(Guid.CreateVersion7(createdAt), Guid.CreateVersion7(createdAt), "ravi", "Ravi", "hash", UserRole.Admin, createdAt, null);
 
-        await users.TryCreateFirstAsync(user, TestContext.Current.CancellationToken);
-        var loaded = await users.FindByIdAsync(user.Id, TestContext.Current.CancellationToken);
+        await users.TryCreateFirstAsync(user, "Home", new Actor(user.Id, null), Requests.Cancellation);
+        var loaded = await users.FindByIdAsync(user.Id, Requests.Cancellation);
 
         Assert.Equal(user, loaded);
     }
 
-    public ValueTask DisposeAsync() => factory.DisposeAsync();
+    public void Dispose() => data.Dispose();
 }

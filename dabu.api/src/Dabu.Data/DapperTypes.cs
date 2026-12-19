@@ -10,8 +10,10 @@ internal static class DapperTypes
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         SqlMapper.RemoveTypeMap(typeof(Guid));
         SqlMapper.RemoveTypeMap(typeof(DateTimeOffset));
+        SqlMapper.RemoveTypeMap(typeof(int));
         SqlMapper.AddTypeHandler(new GuidHandler());
         SqlMapper.AddTypeHandler(new TimestampHandler());
+        SqlMapper.AddTypeHandler(new Int32Handler());
     }
 
     private sealed class GuidHandler : SqlMapper.TypeHandler<Guid>
@@ -34,5 +36,16 @@ internal static class DapperTypes
         }
 
         public override DateTimeOffset Parse(object value) => DateTimeOffset.FromUnixTimeMilliseconds((long)value);
+    }
+
+    private sealed class Int32Handler : SqlMapper.TypeHandler<int>
+    {
+        public override void SetValue(IDbDataParameter parameter, int value)
+        {
+            parameter.DbType = DbType.Int32;
+            parameter.Value = value;
+        }
+
+        public override int Parse(object value) => checked((int)(long)value);
     }
 }

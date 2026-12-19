@@ -1,7 +1,16 @@
+using Dabu.Core.Audit;
+using Dabu.Core.Jobs;
+using Dabu.Core.Settings;
+using Dabu.Core.Updates;
 using Dabu.Core.Users;
+using Dabu.Data.Audit;
+using Dabu.Data.Jobs;
 using Dabu.Data.Migrations;
+using Dabu.Data.Settings;
 using Dabu.Data.Storage;
+using Dabu.Data.Updates;
 using Dabu.Data.Users;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,8 +24,18 @@ public static class DataServiceCollectionExtensions
     {
         services.AddSingleton<DataDirectory>(directory);
         services.AddSingleton<SqliteDatabase>();
+        services.AddSingleton<SqliteWriter>();
         services.AddSingleton<Migrator>();
+        services.AddSingleton<IAuditLog, SqliteAuditLog>();
         services.AddSingleton<IUserStore, SqliteUserStore>();
+        services.AddSingleton<SqliteSessionStore>();
+        services.AddSingleton<ISessionStore>(provider => provider.GetRequiredService<SqliteSessionStore>());
+        services.AddSingleton<ITicketStore>(provider => provider.GetRequiredService<SqliteSessionStore>());
+        services.AddSingleton<ISignInThrottle, SqliteSignInThrottle>();
+        services.AddSingleton<ISettingsStore, SqliteSettingsStore>();
+        services.AddSingleton<IJobQueue, SqliteJobQueue>();
+        services.AddSingleton<IHousekeeping, SqliteHousekeeping>();
+        services.AddSingleton<IUpdateStatusStore, SqliteUpdateStatusStore>();
 
         services.AddSingleton<SqliteXmlRepository>();
         services.AddDataProtection().SetApplicationName("dabu");
