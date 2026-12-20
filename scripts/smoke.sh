@@ -122,6 +122,11 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json
 [[ $code == 429 ]] || fail "sixth failure returned $code"
 pass
 
+step "Sign-in methods and security settings answer"
+[[ $(json "$base/api/v1/session/methods") == '{"passkeys":false,"externalLogin":null}' ]] || fail "sign-in methods"
+[[ $(json "$base/api/v1/security") == *'"totpEnabled":false'* ]] || fail "security overview"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass

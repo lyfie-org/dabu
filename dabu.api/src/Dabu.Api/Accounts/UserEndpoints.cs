@@ -19,7 +19,7 @@ public static class UserEndpoints
 
     private static async Task<IEnumerable<HouseholdMember>> ListHousehold(HttpContext context, IUserStore users, CancellationToken cancellationToken)
     {
-        var admin = await CurrentAdminAsync(context, users, cancellationToken);
+        var admin = await CurrentUsers.RequireAsync(context, users, cancellationToken);
         var members = await users.ListHouseholdAsync(admin.HouseholdId, cancellationToken);
         return members.Select(HouseholdMember.From);
     }
@@ -32,7 +32,7 @@ public static class UserEndpoints
         TimeProvider time,
         CancellationToken cancellationToken)
     {
-        var admin = await CurrentAdminAsync(context, users, cancellationToken);
+        var admin = await CurrentUsers.RequireAsync(context, users, cancellationToken);
         var now = time.GetUtcNow();
         var member = new User(Guid.CreateVersion7(now), admin.HouseholdId, request.UserName, request.DisplayName.Trim(), "", UserRole.Member, now, null);
         member = member with { PasswordHash = hasher.HashPassword(member, request.Password) };
@@ -47,7 +47,7 @@ public static class UserEndpoints
 
     private static async Task<IResult> SetDisabled(Guid id, bool disabled, HttpContext context, IUserStore users, CancellationToken cancellationToken)
     {
-        var admin = await CurrentAdminAsync(context, users, cancellationToken);
+        var admin = await CurrentUsers.RequireAsync(context, users, cancellationToken);
         if (id == admin.Id)
         {
             return Results.Problem("You cannot disable your own account.", statusCode: StatusCodes.Status400BadRequest);
@@ -62,8 +62,4 @@ public static class UserEndpoints
         await users.SetDisabledAsync(id, disabled, Actors.From(context), cancellationToken);
         return Results.NoContent();
     }
-
-    private static async Task<User> CurrentAdminAsync(HttpContext context, IUserStore users, CancellationToken cancellationToken) =>
-        await users.FindByIdAsync(SessionCookie.RequiredUserId(context.User), cancellationToken)
-            ?? throw new InvalidOperationException("The signed-in administrator no longer exists.");
 }

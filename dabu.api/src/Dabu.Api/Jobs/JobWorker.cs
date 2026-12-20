@@ -6,7 +6,7 @@ namespace Dabu.Api.Jobs;
 public sealed class JobWorker(
     IJobQueue queue,
     JobRunner runner,
-    UpdateCheckSettings updateCheck,
+    IHostEnvironment environment,
     TimeProvider time,
     ILogger<JobWorker> logger) : BackgroundService
 {
@@ -35,7 +35,7 @@ public sealed class JobWorker(
         var now = time.GetUtcNow();
         var day = now.ToString("yyyy-MM-dd");
         await queue.EnqueueAsync(HousekeepingJob.JobKind, $"{HousekeepingJob.JobKind}:{day}", now, cancellationToken);
-        if (updateCheck.Enabled)
+        if (!environment.IsDevelopment())
         {
             await queue.EnqueueAsync(UpdateCheckJob.JobKind, $"{UpdateCheckJob.JobKind}:{day}", now, cancellationToken);
         }

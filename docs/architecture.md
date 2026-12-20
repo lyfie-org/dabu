@@ -35,7 +35,24 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 
 ## Sign-in
 
-Passwords are hashed with ASP.NET Core Identity's PBKDF2 hasher. Sessions are stored in the database; the cookie carries only a random key, so any session can be listed and ended, and disabling a person ends all of theirs. Failed sign-ins are counted in the database and limited per username and per address. Two-factor sign-in, passkeys and OIDC are planned.
+Passwords are hashed with ASP.NET Core Identity's PBKDF2 hasher. Sessions are stored in the database; the cookie carries only a random key, so any session can be listed and ended, and disabling a person ends all of theirs. Failed sign-ins are counted in the database and limited per username and per address.
+
+Every sign-in method ends in the same server-side session:
+
+- **Password**, then a TOTP or recovery code when two-step sign-in is on. Between the two steps the server holds a short-lived challenge, referenced by an HTTP-only cookie.
+- **Passkeys** (WebAuthn) with discoverable credentials and user verification. The relying party is the host the browser used, so passkeys need HTTPS or `localhost`.
+- **OpenID Connect**, authorization code flow with PKCE. A provider account signs in only after its owner links it while signed in.
+
+Single sign-on is configured with environment variables:
+
+| Setting | What it does |
+|---|---|
+| `DABU_OIDC_AUTHORITY` | The provider's issuer address. Setting it turns single sign-on on. |
+| `DABU_OIDC_CLIENT_ID` | Client id registered with the provider. Required with the authority. |
+| `DABU_OIDC_CLIENT_SECRET` | Client secret, if the provider issued one. |
+| `DABU_OIDC_NAME` | Name on the sign-in button, such as `Authentik`. |
+
+Register `https://<your dabu address>/api/v1/session/oidc/callback` as the redirect address at the provider.
 
 The first account is an administrator of a household. Administrators add and disable members; everyone else is a member.
 
@@ -43,4 +60,4 @@ The first account is an administrator of a household. Administrators add and dis
 
 - Forwarded headers are honoured only from addresses in `DABU_TRUSTED_PROXIES`.
 - Every response carries a strict Content Security Policy with no inline scripts or styles and no third-party sources.
-- The only outbound connection is a daily request to GitHub for the latest release, with no identifying data. `DABU_UPDATE_CHECK=false` turns it off. See [threat-model.md](threat-model.md).
+- The only outbound connection is a daily request to GitHub for the latest release, with no identifying data. See [threat-model.md](threat-model.md).

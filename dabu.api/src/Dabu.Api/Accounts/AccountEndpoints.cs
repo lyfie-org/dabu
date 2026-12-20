@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using Dabu.Api.Security;
 using Dabu.Core.Audit;
+using Dabu.Core.Security;
 using Dabu.Core.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -50,6 +52,8 @@ public static class AccountEndpoints
         SignInRequest request,
         IUserStore users,
         ISignInThrottle throttle,
+        ITwoFactorStore twoFactor,
+        IAuthChallengeStore challenges,
         IAuditLog audit,
         IPasswordHasher<User> hasher,
         HttpContext context,
@@ -74,9 +78,16 @@ public static class AccountEndpoints
             return Results.Problem("That username and password do not match.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
+        if (await twoFactor.GetTotpAsync(user.Id, cancellationToken) is { ConfirmedAt: not null })
+        {
+            var token = await challenges.CreateAsync(ChallengeKind.SecondFactor, user.Id, null, TwoFactorEndpoints.SignInWindow, cancellationToken);
+            ChallengeCookie.SignIn.Set(context, token);
+            return Results.Accepted(value: new SecondFactorRequired("totp"));
+        }
+
         await throttle.ClearAsync(request.UserName, cancellationToken);
         await SessionCookie.SignInAsync(context, user);
-        await audit.RecordAsync(new Actor(user.Id, address), "sign_in", null, cancellationToken);
+        await audit.RecordAsync(new Actor(user.Id, address), "sign_in", "password", cancellationToken);
         return Results.Ok(CurrentUser.From(user));
     }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useNavigate } from 'react-router';
 import { api, ApiError, type CurrentUser } from './api';
 import { AppShell } from './components/AppShell';
 import { HomeScreen } from './screens/HomeScreen';
@@ -33,6 +33,7 @@ async function findStartingView(): Promise<View> {
 export function App() {
   const [view, setView] = useState<View>({ screen: 'loading' });
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
 
   useEffect(() => {
     let current = true;
@@ -50,6 +51,7 @@ export function App() {
 
   async function signOut() {
     await api.signOut();
+    navigate('/', { replace: true });
     setView({ screen: 'signIn' });
   }
 

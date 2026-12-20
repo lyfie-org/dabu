@@ -8,9 +8,11 @@ type GateFormProps = {
   busyLabel: string;
   onSubmit: (form: FormData) => Promise<void>;
   children: ReactNode;
+  notice?: string;
+  footer?: ReactNode;
 };
 
-export function GateForm({ title, intro, submitLabel, busyLabel, onSubmit, children }: GateFormProps) {
+export function GateForm({ title, intro, submitLabel, busyLabel, onSubmit, children, notice, footer }: GateFormProps) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +34,11 @@ export function GateForm({ title, intro, submitLabel, busyLabel, onSubmit, child
         <Wordmark />
         <h1>{title}</h1>
         <p>{intro}</p>
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
         <form className="form" onSubmit={handleSubmit}>
           {children}
           {error && (
@@ -43,6 +50,7 @@ export function GateForm({ title, intro, submitLabel, busyLabel, onSubmit, child
             {busy ? busyLabel : submitLabel}
           </button>
         </form>
+        {footer}
       </div>
     </main>
   );

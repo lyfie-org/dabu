@@ -10,24 +10,19 @@ public static class UpdateEndpoints
         app.MapGet("/api/v1/updates", GetUpdateStatus);
     }
 
-    private static async Task<UpdateView> GetUpdateStatus(
-        IUpdateStatusStore store,
-        UpdateCheckSettings settings,
-        CancellationToken cancellationToken)
+    private static async Task<UpdateView> GetUpdateStatus(IUpdateStatusStore store, CancellationToken cancellationToken)
     {
         var status = await store.GetAsync(cancellationToken);
         return new UpdateView(
             AppVersion.Current,
             status?.LatestVersion,
             status?.CheckedAt,
-            UpdateChecker.IsNewer(status?.LatestVersion, AppVersion.Current),
-            settings.Enabled);
+            UpdateChecker.IsNewer(status?.LatestVersion, AppVersion.Current));
     }
 
     private sealed record UpdateView(
         string CurrentVersion,
         string? LatestVersion,
         DateTimeOffset? CheckedAt,
-        bool UpdateAvailable,
-        bool CheckEnabled);
+        bool UpdateAvailable);
 }

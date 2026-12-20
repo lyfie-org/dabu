@@ -22,6 +22,9 @@
   --coin-engraving: light-dark(#7a5516, #6b4a10);
   --coin-highlight: light-dark(#f2d98f, #f7de9a);
 
+  --qr-paper: #ffffff;
+  --qr-ink: #000000;
+
   --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -221,6 +224,10 @@ h2 {
   font-size: 21px;
 }
 
+h3 {
+  font-size: 16px;
+}
+
 .settings-section {
   display: grid;
   gap: 16px;
@@ -265,4 +272,91 @@ h2 {
 .session-meta {
   font-size: 12.5px;
   color: var(--muted);
+}
+
+.notice {
+  padding: 10px 12px;
+  background: var(--warn-soft);
+  border-radius: 8px;
+  color: var(--ink);
+}
+
+.other-sign-in {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.other-sign-in .button {
+  text-align: center;
+  text-decoration: none;
+}
+
+.security-panel {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.security-panel p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.inline-form {
+  max-width: 420px;
+}
+
+.secret code,
+.recovery-codes code {
+  font-family: var(--mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.recovery-codes {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.recovery-codes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 6px 24px;
+}
+
+.passkey-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passkey-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.qr-code-paper {
+  fill: var(--qr-paper);
+}
+
+.qr-code-ink {
+  fill: var(--qr-ink);
 }

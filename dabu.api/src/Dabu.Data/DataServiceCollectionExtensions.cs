@@ -1,11 +1,13 @@
 using Dabu.Core.Audit;
 using Dabu.Core.Jobs;
+using Dabu.Core.Security;
 using Dabu.Core.Settings;
 using Dabu.Core.Updates;
 using Dabu.Core.Users;
 using Dabu.Data.Audit;
 using Dabu.Data.Jobs;
 using Dabu.Data.Migrations;
+using Dabu.Data.Security;
 using Dabu.Data.Settings;
 using Dabu.Data.Storage;
 using Dabu.Data.Updates;
@@ -36,6 +38,10 @@ public static class DataServiceCollectionExtensions
         services.AddSingleton<IJobQueue, SqliteJobQueue>();
         services.AddSingleton<IHousekeeping, SqliteHousekeeping>();
         services.AddSingleton<IUpdateStatusStore, SqliteUpdateStatusStore>();
+        services.AddSingleton<ITwoFactorStore, SqliteTwoFactorStore>();
+        services.AddSingleton<IAuthChallengeStore, SqliteAuthChallengeStore>();
+        services.AddSingleton<IPasskeyStore, SqlitePasskeyStore>();
+        services.AddSingleton<IExternalLoginStore, SqliteExternalLoginStore>();
 
         services.AddSingleton<SqliteXmlRepository>();
         services.AddDataProtection().SetApplicationName("dabu");

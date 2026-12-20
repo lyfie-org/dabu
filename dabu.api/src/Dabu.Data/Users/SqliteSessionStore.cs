@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using Dabu.Core.Users;
 using Dapper;
 using Microsoft.AspNetCore.Authentication;
@@ -120,7 +118,7 @@ public sealed class SqliteSessionStore(SqliteDatabase database, SqliteWriter wri
 
     private async Task<string> Store(AuthenticationTicket ticket, string? userAgent, string? address, CancellationToken cancellationToken)
     {
-        var key = Base64Url(RandomNumberGenerator.GetBytes(32));
+        var key = SecretTokens.New();
         var now = time.GetUtcNow();
         await writer.WriteAsync(
             (connection, transaction) => connection.ExecuteAsync(
@@ -147,10 +145,7 @@ public sealed class SqliteSessionStore(SqliteDatabase database, SqliteWriter wri
 
     private static byte[] Serialize(AuthenticationTicket ticket) => TicketSerializer.Default.Serialize(ticket);
 
-    private static byte[] Hash(string key) => SHA256.HashData(Encoding.UTF8.GetBytes(key));
-
-    private static string Base64Url(byte[] bytes) =>
-        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    private static byte[] Hash(string key) => SecretTokens.Hash(key);
 
     private static string? UserAgentOf(HttpContext httpContext)
     {

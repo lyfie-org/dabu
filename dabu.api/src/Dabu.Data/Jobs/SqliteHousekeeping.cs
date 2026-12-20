@@ -15,6 +15,7 @@ internal sealed class SqliteHousekeeping(SqliteWriter writer, TimeProvider time)
             (connection, transaction) => connection.ExecuteAsync(
                 """
                 delete from session where expires_at <= @now;
+                delete from auth_challenge where expires_at <= @now;
                 delete from sign_in_failure where failed_at <= @failuresBefore;
                 delete from job where coalesce(completed_at, failed_at) <= @jobsBefore;
                 """,

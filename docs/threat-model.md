@@ -14,7 +14,11 @@ Dabu keeps a household's financial records on a server the household runs. This 
 - After 5 failed sign-ins for one username, or 20 from one address, within 15 minutes, sign-in is refused until the window passes, even with the right password.
 - Sessions are stored on the server and last 14 days from the last visit. Each person can see their signed-in devices and sign any of them out. Disabling a person ends all their sessions at once.
 - Session cookies are HTTP-only and SameSite=Strict, and they are marked Secure when Dabu is reached over HTTPS.
-- Two-factor sign-in, passkeys and single sign-on are planned. Passkeys will only work over HTTPS.
+- **Two-step sign-in** asks for a 6-digit code from an authenticator app after the password. A code works once, a sign-in allows 5 wrong codes before starting over, and wrong codes count towards the sign-in limit. Ten single-use recovery codes are shown once and stored only as hashes.
+- **Passkeys** sign in with the device's fingerprint, face or PIN. They work only over HTTPS, or on `localhost`, because browsers allow them nowhere else.
+- **Single sign-on** with an OpenID Connect provider such as Authentik, Authelia or Keycloak is optional. It signs in only people who have linked their provider account from Settings; it never creates accounts.
+- Turning these on or off, adding or removing a passkey, making new recovery codes and linking single sign-on all ask for the current password first.
+- The authenticator secret is stored in the database like everything else, so whoever can read the database can generate codes. Two-step sign-in protects against a stolen password, not against someone who already has the server.
 
 ## Reaching Dabu from outside your home
 
@@ -34,9 +38,9 @@ Every response carries a strict Content Security Policy: scripts, styles, fonts 
 
 Your financial data never leaves the server. Dabu makes one outbound connection on its own:
 
-- **A daily check for a new release.** Dabu asks GitHub for the latest release of `lyfie-org/dabu`. The request carries no identifier, no version number and nothing about your server or your data; GitHub sees only your address, as with any web request. Set `DABU_UPDATE_CHECK=false` to turn it off.
+- **A daily check for a new release.** Dabu asks GitHub for the latest release of `lyfie-org/dabu`. The request carries no identifier, no version number and nothing about your server or your data; GitHub sees only your address, as with any web request.
 
-Any future feature that connects out, such as fetching exchange rates, will be listed here and can be turned off.
+Any future feature that connects out, such as fetching exchange rates, will be listed here.
 
 ## Storage
 

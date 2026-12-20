@@ -14,10 +14,16 @@ public sealed class RoutePolicyTests : IAsyncDisposable
     {
         string[] expected =
         [
+            "GET /api/v1/session/methods",
+            "GET /api/v1/session/oidc",
+            "GET /api/v1/session/oidc/complete",
             "GET /api/v1/setup",
             "GET /health",
             "GET,HEAD {*path:nonfile}",
             "POST /api/v1/session",
+            "POST /api/v1/session/passkey",
+            "POST /api/v1/session/passkey/options",
+            "POST /api/v1/session/second-factor",
             "POST /api/v1/setup",
         ];
 

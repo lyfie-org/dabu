@@ -32,9 +32,20 @@ const phone = {
   current: false,
 };
 
+const noSecurity = {
+  totpEnabled: false,
+  recoveryCodesLeft: 0,
+  passkeysSupported: true,
+  passkeys: [],
+  externalLogin: null,
+};
+
+const passwordOnly = { passkeys: false, externalLogin: null };
+
 const signedIn = {
   'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
   'GET /api/v1/me': () => ({ status: 200, json: asha }),
+  'GET /api/v1/security': () => ({ status: 200, json: noSecurity }),
 };
 
 function renderApp(path = '/') {
@@ -84,6 +95,7 @@ describe('App', () => {
     fakeServer({
       'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
       'GET /api/v1/me': () => ({ status: 401 }),
+      'GET /api/v1/session/methods': () => ({ status: 200, json: passwordOnly }),
     });
 
     renderApp();
@@ -95,6 +107,7 @@ describe('App', () => {
     fakeServer({
       'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
       'GET /api/v1/me': () => ({ status: 401 }),
+      'GET /api/v1/session/methods': () => ({ status: 200, json: passwordOnly }),
       'POST /api/v1/session': () => ({ status: 401, json: { detail: 'That username and password do not match.' } }),
     });
     const user = userEvent.setup();
@@ -165,5 +178,73 @@ describe('App', () => {
 
     await vi.waitFor(() => expect(within(devices).queryByText('Safari on iOS')).toBeNull());
     expect(requests.some((request) => request.route === 'DELETE /api/v1/sessions/others')).toBe(true);
+  });
+
+  it('asks for a code after the password when two-step sign-in is on', async () => {
+    const requests = fakeServer({
+      'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
+      'GET /api/v1/me': () => ({ status: 401 }),
+      'GET /api/v1/session/methods': () => ({ status: 200, json: passwordOnly }),
+      'POST /api/v1/session': () => ({ status: 202, json: { secondFactor: 'totp' } }),
+      'POST /api/v1/session/second-factor': () => ({ status: 200, json: asha }),
+    });
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.type(await screen.findByLabelText('Username'), 'asha');
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.type(await screen.findByLabelText('Code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByRole('heading', { name: 'Hello, Asha' })).toBeDefined();
+    expect(requests.at(-1)).toEqual({ route: 'POST /api/v1/session/second-factor', body: { code: '123456' } });
+  });
+
+  it('offers single sign-on and explains an unlinked account', async () => {
+    fakeServer({
+      'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
+      'GET /api/v1/me': () => ({ status: 401 }),
+      'GET /api/v1/session/methods': () => ({ status: 200, json: { passkeys: false, externalLogin: 'Authentik' } }),
+    });
+
+    renderApp('/?signin=unlinked');
+
+    const link = await screen.findByRole('link', { name: 'Sign in with Authentik' });
+    expect(link.getAttribute('href')).toBe('/api/v1/session/oidc');
+    expect((await screen.findByRole('status')).textContent).toContain('not linked to anyone here');
+  });
+
+  it('turns on two-step sign-in and shows recovery codes once', async () => {
+    let security = noSecurity;
+    const requests = fakeServer({
+      ...signedIn,
+      'GET /api/v1/security': () => ({ status: 200, json: security }),
+      'GET /api/v1/settings': () => ({ status: 200, json: defaults }),
+      'GET /api/v1/sessions': () => ({ status: 200, json: [laptop] }),
+      'POST /api/v1/security/totp': () => ({
+        status: 200,
+        json: { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Dabu:asha?secret=JBSWY3DPEHPK3PXP&issuer=Dabu' },
+      }),
+      'POST /api/v1/security/totp/confirm': () => {
+        security = { ...noSecurity, totpEnabled: true, recoveryCodesLeft: 10 };
+        return { status: 200, json: { codes: ['abcde-fghjk', 'mnpqr-stuvw'] } };
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/settings');
+
+    const panel = await screen.findByRole('region', { name: 'Sign-in and security' });
+    await user.click(await within(panel).findByRole('button', { name: 'Turn on' }));
+    await user.type(within(panel).getByLabelText('Your password'), 'correct horse battery');
+    await user.click(within(panel).getByRole('button', { name: 'Continue' }));
+    expect(await within(panel).findByRole('img', { name: 'Code to scan with your authenticator app' })).toBeDefined();
+    await user.type(within(panel).getByLabelText('Code from the app'), '123456');
+    await user.click(within(panel).getByRole('button', { name: 'Turn on' }));
+    expect(await within(panel).findByText('abcde-fghjk')).toBeDefined();
+    await user.click(within(panel).getByRole('button', { name: 'I have saved them' }));
+
+    expect(await within(panel).findByText('On. 10 recovery codes left.')).toBeDefined();
+    expect(requests.some((request) => request.route === 'POST /api/v1/security/totp/confirm')).toBe(true);
   });
 });

@@ -2,6 +2,7 @@ using Dabu.Api.Accounts;
 using Dabu.Api.Health;
 using Dabu.Api.Hosting;
 using Dabu.Api.Jobs;
+using Dabu.Api.Security;
 using Dabu.Api.Settings;
 using Dabu.Api.Updates;
 using Dabu.Core.Jobs;
@@ -16,6 +17,7 @@ builder.Configuration.AddEnvironmentVariables("DABU_");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDabuData(DataStartup.ResolveDataDirectory);
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddSingleton<PasswordConfirmation>();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddSessionCookie();
@@ -23,9 +25,6 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
     .AddPolicy(SessionCookie.AdminPolicy, policy => policy.RequireRole("admin"));
 
-builder.Services.AddSingleton(provider => UpdateCheckSettings.From(
-    provider.GetRequiredService<IConfiguration>(),
-    provider.GetRequiredService<IHostEnvironment>()));
 builder.Services.AddHttpClient<UpdateChecker>();
 builder.Services.AddSingleton<JobRunner>();
 builder.Services.AddTransient<IJobHandler, HousekeepingJob>();
@@ -35,6 +34,7 @@ builder.Services.AddHostedService<JobWorker>();
 try
 {
     builder.Services.AddTrustedProxies(builder.Configuration);
+    ExternalSignIn.AddExternalSignIn(builder.Services, builder.Configuration);
 }
 catch (StartupRefusedException exception)
 {
@@ -67,6 +67,10 @@ app.MapSessionEndpoints();
 app.MapUserEndpoints();
 app.MapSettingsEndpoints();
 app.MapUpdateEndpoints();
+app.MapSecurityEndpoints();
+app.MapTwoFactorEndpoints();
+app.MapPasskeyEndpoints();
+app.MapExternalSignInEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 
