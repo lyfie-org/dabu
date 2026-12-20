@@ -2,6 +2,7 @@ using Dabu.Api.Accounts;
 using Dabu.Api.Health;
 using Dabu.Api.Hosting;
 using Dabu.Api.Jobs;
+using Dabu.Api.Ledger;
 using Dabu.Api.Security;
 using Dabu.Api.Settings;
 using Dabu.Api.Updates;
@@ -71,6 +72,9 @@ app.MapSecurityEndpoints();
 app.MapTwoFactorEndpoints();
 app.MapPasskeyEndpoints();
 app.MapExternalSignInEndpoints();
+app.MapLedgerAccountEndpoints();
+app.MapCategoryEndpoints();
+app.MapEntryEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

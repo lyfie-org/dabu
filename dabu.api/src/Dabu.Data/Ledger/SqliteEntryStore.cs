@@ -1,0 +1,164 @@
+using System.Text.Json;
+using Dabu.Core.Audit;
+using Dabu.Core.Ledger;
+using Dabu.Data.Audit;
+using Dapper;
+using Microsoft.Data.Sqlite;
+
+namespace Dabu.Data.Ledger;
+
+internal sealed class SqliteEntryStore(SqliteDatabase database, SqliteWriter writer, TimeProvider time) : IEntryStore
+{
+    public Task<EntryWriteOutcome> CreateAsync(Entry entry, Actor actor, CancellationToken cancellationToken) =>
+        writer.WriteAsync(async (connection, transaction) =>
+        {
+            var existingHousehold = await connection.QuerySingleOrDefaultAsync<Guid?>(
+                "select household_id from entry where id = @Id",
+                new { entry.Id },
+                transaction);
+            if (existingHousehold is { } household)
+            {
+                return household == entry.HouseholdId ? EntryWriteOutcome.AlreadyExists : EntryWriteOutcome.IdTaken;
+            }
+
+            await LedgerRows.InsertAsync(connection, transaction, entry);
+            await AuditTrail.AppendAsync(connection, transaction, entry.CreatedAt, actor, "entry.created", entry.Id.ToString());
+            return EntryWriteOutcome.Created;
+        }, cancellationToken);
+
+    public async Task<Entry?> FindAsync(Guid householdId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return await LedgerRows.FindAsync(connection, null, householdId, id);
+    }
+
+    public async Task<IReadOnlyList<Entry>> ListForAccountAsync(Guid accountId, EntryCursor? before, int limit, CancellationToken cancellationToken)
+    {
+        var afterCursor = before is null ? "" : "and (posting.booked_on, posting.entry_id) < (@BookedOn, @EntryId)";
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return await LedgerRows.LoadAsync(
+            connection,
+            null,
+            $"""
+            select entry.id, entry.household_id, entry.booked_on, entry.payee, entry.memo, entry.revision,
+                entry.created_by, entry.created_at, entry.updated_at
+            from posting
+            join entry on entry.id = posting.entry_id
+            where posting.account_id = @accountId {afterCursor}
+            order by posting.booked_on desc, posting.entry_id desc
+            limit @limit
+            """,
+            new { accountId, before?.BookedOn, before?.EntryId, limit });
+    }
+
+    public Task<EntryWriteOutcome> UpdateAsync(Entry entry, int expectedRevision, Actor actor, CancellationToken cancellationToken) =>
+        writer.WriteAsync(async (connection, transaction) =>
+        {
+            var existing = await LedgerRows.FindAsync(connection, transaction, entry.HouseholdId, entry.Id);
+            if (existing is null)
+            {
+                return EntryWriteOutcome.NotFound;
+            }
+
+            if (existing.Revision != expectedRevision)
+            {
+                return EntryWriteOutcome.Stale;
+            }
+
+            await RecordRevisionAsync(connection, transaction, existing, "updated", actor);
+            await LedgerRows.RemoveAsync(connection, transaction, existing);
+            await LedgerRows.InsertAsync(connection, transaction, entry with
+            {
+                Revision = existing.Revision + 1,
+                CreatedBy = existing.CreatedBy,
+                CreatedAt = existing.CreatedAt,
+            });
+            await AuditTrail.AppendAsync(connection, transaction, entry.UpdatedAt, actor, "entry.updated", entry.Id.ToString());
+            return EntryWriteOutcome.Updated;
+        }, cancellationToken);
+
+    public Task<EntryWriteOutcome> DeleteAsync(Guid householdId, Guid id, int expectedRevision, Actor actor, CancellationToken cancellationToken) =>
+        writer.WriteAsync(async (connection, transaction) =>
+        {
+            var existing = await LedgerRows.FindAsync(connection, transaction, householdId, id);
+            if (existing is null)
+            {
+                return EntryWriteOutcome.NotFound;
+            }
+
+            if (existing.Revision != expectedRevision)
+            {
+                return EntryWriteOutcome.Stale;
+            }
+
+            await RecordRevisionAsync(connection, transaction, existing, "deleted", actor);
+            await LedgerRows.RemoveAsync(connection, transaction, existing);
+            await AuditTrail.AppendAsync(connection, transaction, time.GetUtcNow(), actor, "entry.deleted", id.ToString());
+            return EntryWriteOutcome.Deleted;
+        }, cancellationToken);
+
+    public async Task<IReadOnlyList<EntryRevision>> RevisionsAsync(Guid householdId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var revisions = await connection.QueryAsync<EntryRevision>(new CommandDefinition(
+            """
+            select revision, change, recorded_at, recorded_by, snapshot
+            from entry_revision
+            where household_id = @householdId and entry_id = @id
+            order by revision
+            """,
+            new { householdId, id },
+            cancellationToken: cancellationToken));
+        return revisions.AsList();
+    }
+
+    public async Task<IReadOnlyList<MonthTotal>> MonthTotalsAsync(Guid householdId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var totals = await connection.QueryAsync<MonthTotal>(new CommandDefinition(
+            """
+            select target_kind, target_id, currency, month, minor_units, postings
+            from posting_month
+            where household_id = @householdId
+            order by target_kind, target_id, currency, month
+            """,
+            new { householdId },
+            cancellationToken: cancellationToken));
+        return totals.AsList();
+    }
+
+    public Task RebuildMonthTotalsAsync(Guid householdId, CancellationToken cancellationToken) =>
+        writer.WriteAsync(
+            (connection, transaction) => connection.ExecuteAsync(
+                """
+                delete from posting_month where household_id = @householdId;
+                insert into posting_month (household_id, target_kind, target_id, currency, month, minor_units, postings)
+                select household_id, kind, coalesce(account_id, category_id, zeroblob(16)), currency,
+                    cast(substr(booked_on, 1, 4) || substr(booked_on, 6, 2) as integer), sum(minor_units), count(*)
+                from posting
+                where household_id = @householdId
+                group by 1, 2, 3, 4, 5;
+                """,
+                new { householdId },
+                transaction),
+            cancellationToken);
+
+    private Task RecordRevisionAsync(SqliteConnection connection, SqliteTransaction transaction, Entry existing, string change, Actor actor) =>
+        connection.ExecuteAsync(
+            """
+            insert into entry_revision (id, entry_id, household_id, revision, change, recorded_at, recorded_by, snapshot)
+            values (@Id, @EntryId, @HouseholdId, @Revision, @Change, @RecordedAt, @RecordedBy, @Snapshot)
+            """,
+            new
+            {
+                Id = Guid.CreateVersion7(time.GetUtcNow()),
+                EntryId = existing.Id,
+                existing.HouseholdId,
+                existing.Revision,
+                Change = change,
+                RecordedAt = time.GetUtcNow(),
+                RecordedBy = actor.UserId,
+                Snapshot = JsonSerializer.Serialize(existing, JsonSerializerOptions.Web),
+            },
+            transaction);
+}

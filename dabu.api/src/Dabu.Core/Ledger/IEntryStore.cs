@@ -1,0 +1,22 @@
+using Dabu.Core.Audit;
+
+namespace Dabu.Core.Ledger;
+
+public interface IEntryStore
+{
+    Task<EntryWriteOutcome> CreateAsync(Entry entry, Actor actor, CancellationToken cancellationToken);
+
+    Task<Entry?> FindAsync(Guid householdId, Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Entry>> ListForAccountAsync(Guid accountId, EntryCursor? before, int limit, CancellationToken cancellationToken);
+
+    Task<EntryWriteOutcome> UpdateAsync(Entry entry, int expectedRevision, Actor actor, CancellationToken cancellationToken);
+
+    Task<EntryWriteOutcome> DeleteAsync(Guid householdId, Guid id, int expectedRevision, Actor actor, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<EntryRevision>> RevisionsAsync(Guid householdId, Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MonthTotal>> MonthTotalsAsync(Guid householdId, CancellationToken cancellationToken);
+
+    Task RebuildMonthTotalsAsync(Guid householdId, CancellationToken cancellationToken);
+}

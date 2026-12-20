@@ -1,0 +1,249 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Dabu.Core.Audit;
+using Dabu.Core.Ledger;
+using Dabu.Core.Users;
+using Dabu.Data;
+using Dabu.Data.Migrations;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+
+if (args.Length != 2 || !int.TryParse(args[1], out var entryCount))
+{
+    Console.Error.WriteLine("Usage: Dabu.Bench <empty scratch folder> <number of entries>");
+    return 2;
+}
+
+var root = Path.GetFullPath(args[0]);
+if (Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any())
+{
+    Console.Error.WriteLine($"{root} is not empty. Point the benchmark at a new scratch folder.");
+    return 2;
+}
+
+Directory.CreateDirectory(root);
+var directory = new DataDirectory(root);
+var services = new ServiceCollection()
+    .AddLogging()
+    .AddSingleton(TimeProvider.System)
+    .AddDabuData(_ => directory)
+    .BuildServiceProvider();
+services.GetRequiredService<Migrator>().Apply(Migrator.Embedded);
+
+var seed = await Seed.CreateAsync(services);
+var loadTime = Stopwatch.StartNew();
+await Seed.BulkLoadAsync(directory, seed, entryCount);
+await services.GetRequiredService<IEntryStore>().RebuildMonthTotalsAsync(seed.HouseholdId, CancellationToken.None);
+Console.WriteLine($"Loaded {entryCount:N0} entries in {loadTime.Elapsed.TotalSeconds:F1} s; database {new FileInfo(directory.DatabaseFile).Length / 1e6:F0} MB.");
+
+var entries = services.GetRequiredService<IEntryStore>();
+var accounts = services.GetRequiredService<IAccountStore>();
+var middle = new EntryCursor(new DateOnly(2018, 6, 1), Guid.Empty);
+var results = new List<Measurement>
+{
+    await Measure.ReadAsync("Ledger page, newest 50", directory, 25, 2,
+        () => entries.ListForAccountAsync(seed.AccountIds[0], null, 50, CancellationToken.None)),
+    await Measure.ReadAsync("Ledger page, deep in history", directory, 25, 2,
+        () => entries.ListForAccountAsync(seed.AccountIds[0], middle, 50, CancellationToken.None)),
+    await Measure.ReadAsync("Balances of every account", directory, 25, 15,
+        () => accounts.BalancesAsync(seed.AccountIds, CancellationToken.None)),
+    await Measure.WritesAsync("Create one entry", 10, 200, index => entries.CreateAsync(
+        Seed.Expense(seed, index), seed.Actor, CancellationToken.None)),
+};
+
+Console.WriteLine();
+Console.WriteLine($"{"Measurement",-40} {"Cold ms",9} {"Warm ms",9} {"Budget ms",16}  Result");
+foreach (var result in results)
+{
+    Console.WriteLine(result);
+}
+
+return results.All(result => result.WithinBudget) ? 0 : 1;
+
+internal sealed record SeedData(Guid HouseholdId, Guid UserId, Actor Actor, Guid[] AccountIds, string[] Currencies, Guid[] CategoryIds);
+
+internal static class Seed
+{
+    private static readonly string[] Payees =
+    [
+        "Swiggy", "Zomato", "BigBasket", "Amazon", "Flipkart", "Uber", "IRCTC", "Airtel", "Tesco", "Lidl",
+        "Starbucks", "Netflix", "Shell", "Apollo Pharmacy", "DMart", "Zepto", "Rent", "Salary",
+    ];
+
+    public static async Task<SeedData> CreateAsync(IServiceProvider services)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var user = new User(Guid.CreateVersion7(now), Guid.CreateVersion7(now), "bench", "Bench", "not a password", UserRole.Admin, now, null);
+        var actor = new Actor(user.Id, null);
+        await services.GetRequiredService<IUserStore>().TryCreateFirstAsync(user, "Home", actor, CancellationToken.None);
+
+        string[] currencies = ["INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "GBP", "GBP", "USD", "USD"];
+        var accountIds = new Guid[currencies.Length];
+        for (var index = 0; index < currencies.Length; index++)
+        {
+            var account = new Account(Guid.CreateVersion7(now), user.HouseholdId, user.Id, $"Account {index + 1}", AccountKind.Bank, currencies[index], now, null);
+            await services.GetRequiredService<IAccountStore>().CreateAsync(account, null, actor, CancellationToken.None);
+            accountIds[index] = account.Id;
+        }
+
+        var categoryIds = new Guid[80];
+        for (var index = 0; index < categoryIds.Length; index++)
+        {
+            var category = new Category(Guid.CreateVersion7(now), user.HouseholdId, null, $"Category {index + 1}", now);
+            await services.GetRequiredService<ICategoryStore>().TryCreateAsync(category, actor, CancellationToken.None);
+            categoryIds[index] = category.Id;
+        }
+
+        return new SeedData(user.HouseholdId, user.Id, actor, accountIds, currencies, categoryIds);
+    }
+
+    public static async Task BulkLoadAsync(DataDirectory directory, SeedData seed, int entryCount)
+    {
+        var random = new Random(7);
+        var firstDay = new DateOnly(2010, 1, 1);
+        await using var connection = new SqliteConnection($"Data Source={directory.DatabaseFile}");
+        await connection.OpenAsync();
+        var transaction = connection.BeginTransaction();
+        var insertEntry = Command(connection,
+            "insert into entry (id, household_id, booked_on, payee, revision, created_by, created_at, updated_at) values ($id, $household, $day, $payee, 1, $user, 0, 0)",
+            "$id", "$household", "$day", "$payee", "$user");
+        var insertPosting = Command(connection,
+            "insert into posting (id, entry_id, household_id, booked_on, kind, account_id, category_id, minor_units, currency) values ($id, $entry, $household, $day, $kind, $account, $category, $units, $currency)",
+            "$id", "$entry", "$household", "$day", "$kind", "$account", "$category", "$units", "$currency");
+
+        for (var index = 0; index < entryCount; index++)
+        {
+            var accountIndex = random.Next(seed.AccountIds.Length);
+            var payee = Payees[random.Next(Payees.Length)];
+            var day = firstDay.AddDays(random.Next(16 * 365)).ToString("yyyy-MM-dd");
+            var units = payee == "Salary" ? random.Next(5_000_000, 50_000_000) : -random.Next(100, 5_000_000);
+            var entryId = Bytes(Guid.CreateVersion7());
+
+            Run(insertEntry, transaction, entryId, Bytes(seed.HouseholdId), day, $"{payee} {random.Next(1, 999)}", Bytes(seed.UserId));
+            Run(insertPosting, transaction, Bytes(Guid.CreateVersion7()), entryId, Bytes(seed.HouseholdId), day, "account",
+                Bytes(seed.AccountIds[accountIndex]), DBNull.Value, (long)units, seed.Currencies[accountIndex]);
+            Run(insertPosting, transaction, Bytes(Guid.CreateVersion7()), entryId, Bytes(seed.HouseholdId), day, "category",
+                DBNull.Value, Bytes(seed.CategoryIds[random.Next(seed.CategoryIds.Length)]), -(long)units, seed.Currencies[accountIndex]);
+
+            if ((index + 1) % 50_000 == 0)
+            {
+                transaction.Commit();
+                transaction = connection.BeginTransaction();
+            }
+        }
+
+        transaction.Commit();
+        using var analyze = connection.CreateCommand();
+        analyze.CommandText = "analyze; pragma wal_checkpoint(truncate);";
+        analyze.ExecuteNonQuery();
+    }
+
+    public static Entry Expense(SeedData seed, int index)
+    {
+        var now = DateTimeOffset.UtcNow;
+        Posting[] postings =
+        [
+            new(Guid.CreateVersion7(now), PostingKind.Account, seed.AccountIds[0], null, -(1000 + index), "INR"),
+            new(Guid.CreateVersion7(now), PostingKind.Category, null, seed.CategoryIds[0], 1000 + index, "INR"),
+        ];
+        return new Entry(Guid.CreateVersion7(now), seed.HouseholdId, new DateOnly(2026, 12, 18), "Bench", null, 1, seed.UserId, now, now, postings, []);
+    }
+
+    private static SqliteCommand Command(SqliteConnection connection, string sql, params string[] names)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var name in names)
+        {
+            command.Parameters.Add(new SqliteParameter(name, null));
+        }
+
+        return command;
+    }
+
+    private static void Run(SqliteCommand command, SqliteTransaction transaction, params object[] values)
+    {
+        command.Transaction = transaction;
+        for (var index = 0; index < values.Length; index++)
+        {
+            command.Parameters[index].Value = values[index];
+        }
+
+        command.ExecuteNonQuery();
+    }
+
+    private static byte[] Bytes(Guid id) => id.ToByteArray(bigEndian: true);
+}
+
+internal sealed record Measurement(string Name, double? Cold, double Warm, double? ColdBudget, double WarmBudget, string WarmLabel)
+{
+    public bool WithinBudget => (Cold is null || ColdBudget is null || Cold <= ColdBudget) && Warm <= WarmBudget;
+
+    public override string ToString()
+    {
+        var cold = Cold is { } value ? value.ToString("F2") : "n/a";
+        var budget = ColdBudget is { } coldBudget ? $"{coldBudget} / {WarmLabel} {WarmBudget}" : $"{WarmLabel} {WarmBudget}";
+        return $"{Name,-40} {cold,9} {Warm,9:F2} {budget,16}  {(WithinBudget ? "ok" : "OVER BUDGET")}";
+    }
+}
+
+internal static partial class Measure
+{
+    private const int DontNeed = 4;
+    private const int WarmRuns = 9;
+
+    public static async Task<Measurement> ReadAsync<T>(string name, DataDirectory directory, double coldBudget, double warmBudget, Func<Task<T>> read)
+    {
+        await read();
+        var cold = EvictFromPageCache(directory) ? await TimeAsync(read) : (double?)null;
+        var warm = new List<double>();
+        for (var run = 0; run < WarmRuns; run++)
+        {
+            warm.Add(await TimeAsync(read));
+        }
+
+        return new Measurement(name, cold, warm.Order().ElementAt(WarmRuns / 2), coldBudget, warmBudget, "warm");
+    }
+
+    public static async Task<Measurement> WritesAsync(string name, double budget, int count, Func<int, Task<EntryWriteOutcome>> write)
+    {
+        var times = new List<double>();
+        for (var index = 0; index < count; index++)
+        {
+            times.Add(await TimeAsync(() => write(index)));
+        }
+
+        return new Measurement(name, null, times.Order().ElementAt((int)(count * 0.95)), null, budget, "p95");
+    }
+
+    private static async Task<double> TimeAsync<T>(Func<Task<T>> action)
+    {
+        var watch = Stopwatch.StartNew();
+        await action();
+        return watch.Elapsed.TotalMilliseconds;
+    }
+
+    private static bool EvictFromPageCache(DataDirectory directory)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return false;
+        }
+
+        SqliteConnection.ClearAllPools();
+        foreach (var file in new[] { directory.DatabaseFile, directory.DatabaseFile + "-wal", directory.DatabaseFile + "-shm" }.Where(File.Exists))
+        {
+            using var handle = File.OpenHandle(file, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+            RandomAccess.FlushToDisk(handle);
+            if (Fadvise((int)handle.DangerousGetHandle(), 0, 0, DontNeed) != 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    [LibraryImport("libc", EntryPoint = "posix_fadvise")]
+    private static partial int Fadvise(int fileDescriptor, long offset, long length, int advice);
+}

@@ -4,6 +4,9 @@
     <Project Path="dabu.api/src/Dabu.Data/Dabu.Data.csproj" />
     <Project Path="dabu.api/src/Dabu.Api/Dabu.Api.csproj" />
   </Folder>
+  <Folder Name="/bench/">
+    <Project Path="dabu.api/bench/Dabu.Bench/Dabu.Bench.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="dabu.api/tests/Dabu.Tests/Dabu.Tests.csproj" />
   </Folder>

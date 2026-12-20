@@ -127,6 +127,23 @@ step "Sign-in methods and security settings answer"
 [[ $(json "$base/api/v1/security") == *'"totpEnabled":false'* ]] || fail "security overview"
 pass
 
+step "An expense lowers the account balance"
+account=$(cat /proc/sys/kernel/random/uuid)
+category=$(cat /proc/sys/kernel/random/uuid)
+entry=$(cat /proc/sys/kernel/random/uuid)
+code=$(status_of -H 'Content-Type: application/json' \
+    -d "{\"id\":\"$account\",\"name\":\"Savings\",\"kind\":\"bank\",\"currency\":\"INR\",\"openingBalance\":\"1000.00\"}" \
+    "$base/api/v1/accounts")
+[[ $code == 201 ]] || fail "creating an account returned $code"
+code=$(status_of -H 'Content-Type: application/json' -d "{\"id\":\"$category\",\"name\":\"Food\"}" "$base/api/v1/categories")
+[[ $code == 201 ]] || fail "creating a category returned $code"
+code=$(status_of -H 'Content-Type: application/json' \
+    -d "{\"id\":\"$entry\",\"bookedOn\":\"2026-12-01\",\"payee\":\"Shop\",\"lines\":[{\"accountId\":\"$account\",\"amount\":\"-120.50\"},{\"categoryId\":\"$category\",\"amount\":\"120.50\"}]}" \
+    "$base/api/v1/entries")
+[[ $code == 201 ]] || fail "creating an entry returned $code"
+[[ $(json "$base/api/v1/accounts") == *'"amount":"879.50","currency":"INR"'* ]] || fail "balance after the expense"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass

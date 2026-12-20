@@ -10,6 +10,7 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 | `dabu.api/src/Dabu.Core` | Domain types and the interfaces the data layer implements. |
 | `dabu.api/src/Dabu.Data` | SQLite implementation and migrations. The only project that talks to the database. |
 | `dabu.api/tests/Dabu.Tests` | Unit, API and architecture tests. |
+| `dabu.api/bench/Dabu.Bench` | Benchmark of the ledger queries on synthetic data. |
 | `dabu.web` | React web app, built into the API's `wwwroot`. |
 
 ## Data
@@ -18,7 +19,23 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 - Migrations are numbered SQL files. Before upgrading an existing database, Dabu saves a copy to `/data/snapshots`. All pending migrations run in one transaction, and if any fails, nothing changes and the server refuses to start, naming the copy.
 - Dabu refuses to start on a network filesystem unless `DABU_ALLOW_NETWORK_FS=true`.
 - Ids are UUIDv7, stored as 16 bytes in big-endian order so they sort by creation time. Timestamps are UTC milliseconds.
-- Money will be stored as whole minor units in 64-bit integers, with the currency on every amount.
+- Money is stored as whole minor units in 64-bit integers at the currency's ISO 4217 exponent (0 for JPY, 2 for INR, 3 for KWD), with the currency on every amount. The API sends and receives amounts as decimal strings such as `"1234.50"`, never as floating-point numbers.
+
+## Ledger
+
+- Every entry is double entry underneath: its postings add up to zero in each currency. People see accounts and categories; the postings are hidden.
+- An expense posts out of an account and into one or more categories. Lines without a category post to "uncategorized", so every amount stays accounted for.
+- A transfer posts between accounts. When the accounts hold different currencies, both settled amounts are kept as the bank reported them, and hidden exchange postings balance each currency. No exchange rate is invented.
+- An account's opening balance is an entry against a hidden opening posting.
+- Entry ids come from the client, so sending the same new entry twice stores it once. Changes and deletions must name the revision they started from (`If-Match`), and the previous version is kept in a revision history.
+- Running totals per account, category, currency and month are updated in the same transaction as every posting, so balances and period totals never add up raw postings. A rebuild from the postings must match them exactly; a test checks that after hundreds of random changes.
+- People see the accounts they own and the ones shared with them. An entry is visible only to someone who can see every account in it. Categories belong to the household.
+
+`dabu.api/bench/Dabu.Bench` loads a scratch database with synthetic entries and times the ledger queries through the real data layer against the performance budgets:
+
+```bash
+dotnet run --project dabu.api/bench/Dabu.Bench -c Release -- /tmp/dabu-bench 1000000
+```
 
 ## Writes, jobs and audit
 

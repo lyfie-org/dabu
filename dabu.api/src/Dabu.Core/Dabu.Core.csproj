@@ -1,2 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <EmbeddedResource Include="Money\currencies.csv" LogicalName="Dabu.Currencies.csv" />
+  </ItemGroup>
+
 </Project>
