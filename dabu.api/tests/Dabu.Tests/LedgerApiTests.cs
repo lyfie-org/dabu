@@ -218,6 +218,56 @@ public sealed class LedgerApiTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task EachPageCarriesTheBalanceAfterItsNewestEntry()
+    {
+        var client = await SignedInAsync();
+        var savings = await CreateAccountAsync(client, "Savings", "INR", "1000.00");
+        var food = await CreateCategoryAsync(client, "Food");
+        for (var day = 1; day <= 5; day++)
+        {
+            await PostEntryAsync(client, Expense(savings.Id, food.Id, $"{day}0.00", $"Day {day}", []) with { BookedOn = $"2026-12-0{day}" });
+        }
+
+        var first = await client.GetFromJsonAsync<EntryPage>($"/api/v1/accounts/{savings.Id}/entries?limit=2", Requests.Cancellation);
+        var second = await client.GetFromJsonAsync<EntryPage>($"/api/v1/accounts/{savings.Id}/entries?limit=2&before={first!.Next}", Requests.Cancellation);
+
+        Assert.Equal(new AmountView("850.00", "INR"), first.BalanceAfterFirst);
+        Assert.Equal(new AmountView("940.00", "INR"), second!.BalanceAfterFirst);
+    }
+
+    [Fact]
+    public async Task ACategoryMovesUnderAnotherButNeverInsideItself()
+    {
+        var client = await SignedInAsync();
+        var food = await CreateCategoryAsync(client, "Food");
+        var groceries = await CreateCategoryAsync(client, "Groceries");
+        var fruit = await CreateCategoryAsync(client, "Fruit", groceries.Id);
+
+        var moved = await client.PutAsJsonAsync($"/api/v1/categories/{groceries.Id}", new { name = "Groceries", parentId = food.Id }, Requests.Cancellation);
+        var loop = await client.PutAsJsonAsync($"/api/v1/categories/{food.Id}", new { name = "Food", parentId = fruit.Id }, Requests.Cancellation);
+        var categories = (await client.GetFromJsonAsync<List<CategoryView>>("/api/v1/categories", Requests.Cancellation))!;
+
+        Assert.Equal(HttpStatusCode.NoContent, moved.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, loop.StatusCode);
+        Assert.Equal(food.Id, categories.Single(category => category.Id == groceries.Id).ParentId);
+        Assert.Null(categories.Single(category => category.Id == food.Id).ParentId);
+    }
+
+    [Fact]
+    public async Task EveryoneCanListTheActivePeopleInTheirHousehold()
+    {
+        var asha = await SignedInAsync();
+        await asha.CreateMember("ravi");
+        var ravi = factory.CreateClient();
+        await ravi.SignIn("ravi");
+
+        var people = (await ravi.GetFromJsonAsync<List<Person>>("/api/v1/household", Requests.Cancellation))!;
+
+        Assert.Equal(["Asha", "ravi"], people.Select(person => person.DisplayName).Order());
+        Assert.Equal("ravi", people.Single(person => person.You).DisplayName);
+    }
+
     public ValueTask DisposeAsync() => factory.DisposeAsync();
 
     private async Task<HttpClient> SignedInAsync()
@@ -275,7 +325,9 @@ public sealed class LedgerApiTests : IAsyncDisposable
 
     private sealed record EntryView(Guid Id, string? Payee, int Revision, List<string> Tags, List<object> Lines);
 
-    private sealed record EntryPage(List<EntryView> Entries, string? Next);
+    private sealed record EntryPage(List<EntryView> Entries, string? Next, AmountView? BalanceAfterFirst);
+
+    private sealed record Person(Guid Id, string DisplayName, bool You);
 
     private sealed record RevisionView(int Revision, string Change);
 

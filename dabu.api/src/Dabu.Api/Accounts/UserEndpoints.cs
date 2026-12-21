@@ -7,6 +7,8 @@ public static class UserEndpoints
 {
     public static void MapUserEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/household", ListActiveMembers);
+
         var users = app.MapGroup("/api/v1/users").RequireAuthorization(SessionCookie.AdminPolicy);
 
         users.MapGet("", ListHousehold);
@@ -15,6 +17,15 @@ public static class UserEndpoints
             SetDisabled(id, true, context, store, cancellationToken));
         users.MapPost("/{id:guid}/enable", (Guid id, HttpContext context, IUserStore store, CancellationToken cancellationToken) =>
             SetDisabled(id, false, context, store, cancellationToken));
+    }
+
+    private static async Task<IEnumerable<HouseholdPerson>> ListActiveMembers(HttpContext context, IUserStore users, CancellationToken cancellationToken)
+    {
+        var user = await CurrentUsers.RequireAsync(context, users, cancellationToken);
+        var members = await users.ListHouseholdAsync(user.HouseholdId, cancellationToken);
+        return members
+            .Where(member => member.DisabledAt is null)
+            .Select(member => new HouseholdPerson(member.Id, member.DisplayName, member.Id == user.Id));
     }
 
     private static async Task<IEnumerable<HouseholdMember>> ListHousehold(HttpContext context, IUserStore users, CancellationToken cancellationToken)

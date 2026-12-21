@@ -47,6 +47,92 @@ export type RecoveryCodeList = {
   codes: string[];
 };
 
+export type Currency = {
+  code: string;
+  exponent: number;
+  name: string;
+};
+
+export type AccountKind = 'bank' | 'card' | 'cash' | 'loan' | 'asset' | 'investment';
+
+export type Amount = {
+  amount: string;
+  currency: string;
+};
+
+export type Account = {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  currency: string;
+  mine: boolean;
+  closed: boolean;
+  balances: Amount[];
+};
+
+export type AccountRequest = {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  currency: string;
+  openingBalance: string | null;
+  openingOn: string | null;
+};
+
+export type Category = {
+  id: string;
+  parentId: string | null;
+  name: string;
+};
+
+export type PostingKind = 'account' | 'category' | 'uncategorized' | 'exchange' | 'opening';
+
+export type EntryLine = {
+  kind: PostingKind;
+  accountId: string | null;
+  categoryId: string | null;
+  amount: string;
+  currency: string;
+};
+
+export type Entry = {
+  id: string;
+  bookedOn: string;
+  payee: string | null;
+  memo: string | null;
+  revision: number;
+  tags: string[];
+  lines: EntryLine[];
+};
+
+export type LineRequest = {
+  accountId?: string;
+  categoryId?: string;
+  amount: string;
+  currency?: string;
+};
+
+export type EntryRequest = {
+  id: string;
+  bookedOn: string;
+  payee: string | null;
+  memo: string | null;
+  tags: string[];
+  lines: LineRequest[];
+};
+
+export type EntryPage = {
+  entries: Entry[];
+  next: string | null;
+  balanceAfterFirst: Amount | null;
+};
+
+export type HouseholdPerson = {
+  id: string;
+  displayName: string;
+  you: boolean;
+};
+
 export type Session = {
   id: string;
   userAgent: string | null;
@@ -105,6 +191,23 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
+async function sendWithRevision<T>(method: string, path: string, revision: number, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: {
+      'If-Match': `"${revision}"`,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, await describeFailure(response));
+  }
+
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}
+
 async function signIn(credentials: Credentials): Promise<SignInOutcome> {
   const response = await request('POST', '/api/v1/session', credentials);
   if (response.status === 202) {
@@ -147,4 +250,21 @@ export const api = {
     send<undefined>('POST', `/api/v1/security/passkeys/${encodeURIComponent(id)}/remove`, { password }),
   linkExternalLogin: (password: string) => send<undefined>('POST', '/api/v1/security/external/link', { password }),
   unlinkExternalLogin: (password: string) => send<undefined>('POST', '/api/v1/security/external/unlink', { password }),
+  currencies: () => send<Currency[]>('GET', '/api/v1/currencies'),
+  household: () => send<HouseholdPerson[]>('GET', '/api/v1/household'),
+  accounts: () => send<Account[]>('GET', '/api/v1/accounts'),
+  createAccount: (account: AccountRequest) => send<Account>('POST', '/api/v1/accounts', account),
+  changeAccount: (id: string, name: string, closed: boolean) => send<Account>('PUT', `/api/v1/accounts/${id}`, { name, closed }),
+  shareAccount: (id: string, userId: string) => send<undefined>('POST', `/api/v1/accounts/${id}/shares`, { userId }),
+  unshareAccount: (id: string, userId: string) => send<undefined>('DELETE', `/api/v1/accounts/${id}/shares/${userId}`),
+  categories: () => send<Category[]>('GET', '/api/v1/categories'),
+  createCategory: (category: Category) => send<Category>('POST', '/api/v1/categories', category),
+  changeCategory: (id: string, name: string, parentId: string | null) =>
+    send<undefined>('PUT', `/api/v1/categories/${id}`, { name, parentId }),
+  removeCategory: (id: string) => send<undefined>('DELETE', `/api/v1/categories/${id}`),
+  accountEntries: (accountId: string, before: string | null) =>
+    send<EntryPage>('GET', `/api/v1/accounts/${accountId}/entries${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),
+  changeEntry: (entry: EntryRequest, revision: number) => sendWithRevision<Entry>('PUT', `/api/v1/entries/${entry.id}`, revision, entry),
+  deleteEntry: (id: string, revision: number) => sendWithRevision<undefined>('DELETE', `/api/v1/entries/${id}`, revision),
 };

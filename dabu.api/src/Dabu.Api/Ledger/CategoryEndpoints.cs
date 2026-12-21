@@ -10,7 +10,7 @@ public static class CategoryEndpoints
     {
         app.MapGet("/api/v1/categories", ListCategories);
         app.MapPost("/api/v1/categories", CreateCategory);
-        app.MapPut("/api/v1/categories/{id:guid}", RenameCategory);
+        app.MapPut("/api/v1/categories/{id:guid}", ChangeCategory);
         app.MapDelete("/api/v1/categories/{id:guid}", RemoveCategory);
     }
 
@@ -53,18 +53,42 @@ public static class CategoryEndpoints
         return Results.Created($"/api/v1/categories/{category.Id}", CategoryView.From(category));
     }
 
-    private static async Task<IResult> RenameCategory(
+    private static async Task<IResult> ChangeCategory(
         Guid id,
-        CategoryNameRequest request,
+        CategoryChangeRequest request,
         HttpContext context,
         IUserStore users,
         ICategoryStore categories,
         CancellationToken cancellationToken)
     {
         var user = await CurrentUsers.RequireAsync(context, users, cancellationToken);
-        return await categories.TryRenameAsync(user.HouseholdId, id, request.Name.Trim(), Actors.From(context), cancellationToken)
+        var existing = (await categories.ListAsync(user.HouseholdId, cancellationToken)).ToDictionary(category => category.Id);
+        if (!existing.ContainsKey(id))
+        {
+            return Results.NotFound();
+        }
+
+        if (request.ParentId is { } parentId && (!existing.ContainsKey(parentId) || IsWithin(parentId, id, existing)))
+        {
+            return Results.Problem("A category cannot move inside itself or a category that does not exist.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return await categories.TryUpdateAsync(user.HouseholdId, id, request.Name.Trim(), request.ParentId, Actors.From(context), cancellationToken)
             ? Results.NoContent()
-            : Results.Problem("That category does not exist, or the name is already used next to it.", statusCode: StatusCodes.Status409Conflict);
+            : Results.Problem("A category with that name already exists there.", statusCode: StatusCodes.Status409Conflict);
+    }
+
+    private static bool IsWithin(Guid candidate, Guid ancestor, IReadOnlyDictionary<Guid, Category> categories)
+    {
+        for (Guid? current = candidate; current is { } id; current = categories[id].ParentId)
+        {
+            if (id == ancestor)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static async Task<IResult> RemoveCategory(

@@ -18,6 +18,12 @@ export function AppShell({ theme, onToggleTheme, onSignOut, children }: AppShell
           <Wordmark />
         </Link>
         <nav className="top-bar-actions">
+          <NavLink to="/accounts" className="button button-quiet">
+            Accounts
+          </NavLink>
+          <NavLink to="/categories" className="button button-quiet">
+            Categories
+          </NavLink>
           <NavLink to="/settings" className="button button-quiet">
             Settings
           </NavLink>

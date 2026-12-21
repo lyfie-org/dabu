@@ -26,6 +26,8 @@ public sealed record HouseholdMember(Guid Id, string UserName, string DisplayNam
         new(user.Id, user.UserName, user.DisplayName, user.Role.ToString().ToLowerInvariant(), user.DisabledAt is not null);
 }
 
+public sealed record HouseholdPerson(Guid Id, string DisplayName, bool You);
+
 public static class AccountRules
 {
     public const string UserNamePattern = "^[A-Za-z0-9._-]{3,32}$";

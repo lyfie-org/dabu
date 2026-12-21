@@ -202,7 +202,11 @@ public static class EntryEndpoints
         var pageSize = Math.Clamp(limit ?? DefaultPageSize, 1, MaxPageSize);
         var page = await entries.ListForAccountAsync(id, cursor, pageSize, cancellationToken);
         var next = page.Count == pageSize ? $"{page[^1].BookedOn:yyyy-MM-dd}~{page[^1].Id}" : null;
-        return Results.Ok(new EntryPage(page.Select(EntryView.From).ToList(), next));
+        var account = visible.Single(item => item.Id == id);
+        var balanceAfterFirst = page.Count == 0
+            ? null
+            : AmountView.From(await entries.BalanceThroughAsync(id, new EntryCursor(page[0].BookedOn, page[0].Id), cancellationToken), account.Currency);
+        return Results.Ok(new EntryPage(page.Select(EntryView.From).ToList(), next, balanceAfterFirst));
     }
 
     private static (Entry? Entry, IResult? Problem) Build(EntryRequest request, LedgerAccess access, DateTimeOffset now)
@@ -252,5 +256,5 @@ public static class EntryEndpoints
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private sealed record EntryPage(IReadOnlyList<EntryView> Entries, string? Next);
+    private sealed record EntryPage(IReadOnlyList<EntryView> Entries, string? Next, AmountView? BalanceAfterFirst);
 }

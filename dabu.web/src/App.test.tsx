@@ -42,7 +42,16 @@ const noSecurity = {
 
 const passwordOnly = { passkeys: false, externalLogin: null };
 
+const appData = {
+  'GET /api/v1/settings': () => ({ status: 200, json: defaults }),
+  'GET /api/v1/currencies': () => ({ status: 200, json: [{ code: 'INR', exponent: 2, name: 'Indian Rupee' }] }),
+  'GET /api/v1/accounts': () => ({ status: 200, json: [] }),
+  'GET /api/v1/categories': () => ({ status: 200, json: [] }),
+  'GET /api/v1/household': () => ({ status: 200, json: [{ id: asha.id, displayName: 'Asha', you: true }] }),
+};
+
 const signedIn = {
+  ...appData,
   'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
   'GET /api/v1/me': () => ({ status: 200, json: asha }),
   'GET /api/v1/security': () => ({ status: 200, json: noSecurity }),
@@ -73,6 +82,7 @@ describe('App', () => {
 
   it('creates the first account and lands on home', async () => {
     const requests = fakeServer({
+      ...appData,
       'GET /api/v1/setup': () => ({ status: 200, json: { required: true } }),
       'POST /api/v1/setup': () => ({ status: 201, json: asha }),
     });
@@ -85,7 +95,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(await screen.findByRole('heading', { name: 'Hello, Asha' })).toBeDefined();
-    expect(requests.at(-1)).toEqual({
+    expect(requests.find((request) => request.route === 'POST /api/v1/setup')).toEqual({
       route: 'POST /api/v1/setup',
       body: { displayName: 'Asha', userName: 'asha', password: 'correct horse battery' },
     });
@@ -121,10 +131,7 @@ describe('App', () => {
   });
 
   it('remembers a theme chosen by hand', async () => {
-    fakeServer({
-      'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
-      'GET /api/v1/me': () => ({ status: 200, json: asha }),
-    });
+    fakeServer(signedIn);
     const user = userEvent.setup();
     renderApp();
 
@@ -152,7 +159,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Save preferences' }));
 
     expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Saved.');
-    expect(requests.at(-1)).toEqual({
+    expect(requests.find((request) => request.route === 'PUT /api/v1/settings')).toEqual({
       route: 'PUT /api/v1/settings',
       body: { ...defaults, locale: 'en-IN', baseCurrency: 'INR', financialYearStartMonth: 4 },
     });
@@ -185,6 +192,7 @@ describe('App', () => {
       'GET /api/v1/setup': () => ({ status: 200, json: { required: false } }),
       'GET /api/v1/me': () => ({ status: 401 }),
       'GET /api/v1/session/methods': () => ({ status: 200, json: passwordOnly }),
+      ...appData,
       'POST /api/v1/session': () => ({ status: 202, json: { secondFactor: 'totp' } }),
       'POST /api/v1/session/second-factor': () => ({ status: 200, json: asha }),
     });
@@ -198,7 +206,10 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(await screen.findByRole('heading', { name: 'Hello, Asha' })).toBeDefined();
-    expect(requests.at(-1)).toEqual({ route: 'POST /api/v1/session/second-factor', body: { code: '123456' } });
+    expect(requests.find((request) => request.route === 'POST /api/v1/session/second-factor')).toEqual({
+      route: 'POST /api/v1/session/second-factor',
+      body: { code: '123456' },
+    });
   });
 
   it('offers single sign-on and explains an unlinked account', async () => {

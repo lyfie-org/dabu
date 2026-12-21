@@ -16,7 +16,7 @@ public sealed record ShareRequest(Guid UserId);
 
 public sealed record NewCategoryRequest(Guid Id, Guid? ParentId, [Required, StringLength(64, MinimumLength = 1)] string Name);
 
-public sealed record CategoryNameRequest([Required, StringLength(64, MinimumLength = 1)] string Name);
+public sealed record CategoryChangeRequest([Required, StringLength(64, MinimumLength = 1)] string Name, Guid? ParentId);
 
 public sealed record EntryRequest(
     Guid Id,

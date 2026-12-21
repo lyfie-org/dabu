@@ -8,7 +8,7 @@ public interface ICategoryStore
 
     Task<bool> TryCreateAsync(Category category, Actor actor, CancellationToken cancellationToken);
 
-    Task<bool> TryRenameAsync(Guid householdId, Guid id, string name, Actor actor, CancellationToken cancellationToken);
+    Task<bool> TryUpdateAsync(Guid householdId, Guid id, string name, Guid? parentId, Actor actor, CancellationToken cancellationToken);
 
     Task<CategoryRemoval> RemoveAsync(Guid householdId, Guid id, Actor actor, CancellationToken cancellationToken);
 }

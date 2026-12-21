@@ -10,6 +10,8 @@ public interface IEntryStore
 
     Task<IReadOnlyList<Entry>> ListForAccountAsync(Guid accountId, EntryCursor? before, int limit, CancellationToken cancellationToken);
 
+    Task<long> BalanceThroughAsync(Guid accountId, EntryCursor through, CancellationToken cancellationToken);
+
     Task<EntryWriteOutcome> UpdateAsync(Entry entry, int expectedRevision, Actor actor, CancellationToken cancellationToken);
 
     Task<EntryWriteOutcome> DeleteAsync(Guid householdId, Guid id, int expectedRevision, Actor actor, CancellationToken cancellationToken);

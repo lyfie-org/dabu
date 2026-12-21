@@ -37,28 +37,24 @@ internal sealed class SqliteCategoryStore(SqliteDatabase database, SqliteWriter 
             return true;
         }, cancellationToken);
 
-    public Task<bool> TryRenameAsync(Guid householdId, Guid id, string name, Actor actor, CancellationToken cancellationToken) =>
+    public Task<bool> TryUpdateAsync(Guid householdId, Guid id, string name, Guid? parentId, Actor actor, CancellationToken cancellationToken) =>
         writer.WriteAsync(async (connection, transaction) =>
         {
-            var parentId = await connection.QuerySingleOrDefaultAsync<Guid?>(
-                "select parent_id from category where household_id = @householdId and id = @id",
-                new { householdId, id },
-                transaction);
             if (await NameTakenAsync(connection, transaction, householdId, parentId, name, id))
             {
                 return false;
             }
 
-            var renamed = await connection.ExecuteAsync(
-                "update category set name = @name where household_id = @householdId and id = @id",
-                new { householdId, id, name },
+            var updated = await connection.ExecuteAsync(
+                "update category set name = @name, parent_id = @parentId where household_id = @householdId and id = @id",
+                new { householdId, id, name, parentId },
                 transaction) == 1;
-            if (renamed)
+            if (updated)
             {
-                await AuditTrail.AppendAsync(connection, transaction, time.GetUtcNow(), actor, "category.renamed", name);
+                await AuditTrail.AppendAsync(connection, transaction, time.GetUtcNow(), actor, "category.updated", name);
             }
 
-            return renamed;
+            return updated;
         }, cancellationToken);
 
     public Task<CategoryRemoval> RemoveAsync(Guid householdId, Guid id, Actor actor, CancellationToken cancellationToken) =>

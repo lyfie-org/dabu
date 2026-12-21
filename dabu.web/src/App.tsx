@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router';
 import { api, ApiError, type CurrentUser } from './api';
+import { AppDataProvider } from './AppData';
 import { AppShell } from './components/AppShell';
+import { AccountsScreen } from './screens/AccountsScreen';
+import { CategoriesScreen } from './screens/CategoriesScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { LedgerScreen } from './screens/ledger/LedgerScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
@@ -64,13 +68,18 @@ export function App() {
       return <SignInScreen onSignedIn={showSignedIn} />;
     case 'signedIn':
       return (
-        <AppShell theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut}>
-          <Routes>
-            <Route path="/" element={<HomeScreen user={view.user} />} />
-            <Route path="/settings" element={<SettingsScreen />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </AppShell>
+        <AppDataProvider user={view.user}>
+          <AppShell theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut}>
+            <Routes>
+              <Route path="/" element={<HomeScreen />} />
+              <Route path="/accounts" element={<AccountsScreen />} />
+              <Route path="/accounts/:id" element={<LedgerScreen />} />
+              <Route path="/categories" element={<CategoriesScreen />} />
+              <Route path="/settings" element={<SettingsScreen />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AppShell>
+        </AppDataProvider>
       );
     case 'unavailable':
       return (

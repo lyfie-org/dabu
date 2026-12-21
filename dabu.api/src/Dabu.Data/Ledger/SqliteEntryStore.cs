@@ -51,6 +51,32 @@ internal sealed class SqliteEntryStore(SqliteDatabase database, SqliteWriter wri
             new { accountId, before?.BookedOn, before?.EntryId, limit });
     }
 
+    public async Task<long> BalanceThroughAsync(Guid accountId, EntryCursor through, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<long>(new CommandDefinition(
+            """
+            select
+                coalesce((
+                    select sum(minor_units) from posting_month
+                    where target_id = @accountId and target_kind = 'account' and month < @Month), 0)
+                + coalesce((
+                    select sum(minor_units) from posting
+                    where account_id = @accountId
+                        and booked_on >= @MonthStart
+                        and (booked_on, entry_id) <= (@BookedOn, @EntryId)), 0)
+            """,
+            new
+            {
+                accountId,
+                Month = through.BookedOn.Year * 100 + through.BookedOn.Month,
+                MonthStart = new DateOnly(through.BookedOn.Year, through.BookedOn.Month, 1),
+                through.BookedOn,
+                through.EntryId,
+            },
+            cancellationToken: cancellationToken));
+    }
+
     public Task<EntryWriteOutcome> UpdateAsync(Entry entry, int expectedRevision, Actor actor, CancellationToken cancellationToken) =>
         writer.WriteAsync(async (connection, transaction) =>
         {
