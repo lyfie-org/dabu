@@ -8,7 +8,22 @@ public interface IEntryStore
 
     Task<Entry?> FindAsync(Guid householdId, Guid id, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Entry>> ListForAccountAsync(Guid accountId, EntryCursor? before, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Entry>> ListForAccountAsync(
+        Guid accountId,
+        EntryFilter filter,
+        EntryCursor? before,
+        int limit,
+        CancellationToken cancellationToken);
+
+    Task<SearchPage> SearchAsync(
+        Guid householdId,
+        string matchQuery,
+        IReadOnlyCollection<Guid> visibleAccountIds,
+        long? before,
+        int limit,
+        CancellationToken cancellationToken);
+
+    Task<int> IndexUnsearchableAsync(CancellationToken cancellationToken);
 
     Task<long> BalanceThroughAsync(Guid accountId, EntryCursor through, CancellationToken cancellationToken);
 

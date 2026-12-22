@@ -1,4 +1,4 @@
-import type { Account, Entry, EntryLine, LineRequest } from '../../api';
+import type { Account, Entry, EntryLine, EntryRequest, LineRequest } from '../../api';
 import type { CategoryNode } from '../../categoryTree';
 
 export function amountOn(entry: Entry, accountId: string): string {
@@ -49,4 +49,22 @@ export function toLineRequests(entry: Entry): LineRequest[] {
           return { amount: line.amount, currency: line.currency };
       }
     });
+}
+
+export function entryFromRequest(request: EntryRequest, accountCurrency: string): Entry {
+  return {
+    id: request.id,
+    bookedOn: request.bookedOn,
+    payee: request.payee,
+    memo: request.memo,
+    revision: 0,
+    tags: request.tags,
+    lines: request.lines.map((line) => ({
+      kind: line.accountId ? 'account' : line.categoryId ? 'category' : 'uncategorized',
+      accountId: line.accountId ?? null,
+      categoryId: line.categoryId ?? null,
+      amount: line.amount,
+      currency: line.currency ?? accountCurrency,
+    })),
+  };
 }

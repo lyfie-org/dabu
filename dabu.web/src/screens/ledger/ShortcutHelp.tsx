@@ -1,5 +1,6 @@
 const shortcuts = [
   ['n', 'New entry'],
+  ['/', 'Search all entries'],
   ['j / ↓', 'Next entry'],
   ['k / ↑', 'Previous entry'],
   ['e or Enter', 'Edit the selected entry'],

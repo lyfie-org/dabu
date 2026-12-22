@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { api, type Account, type Entry, type EntryPage } from '../../api';
+import { api, type Account, type Entry, type EntryPage, type LedgerFilter } from '../../api';
 import { useAppData } from '../../AppData';
 import { categoryTree } from '../../categoryTree';
 import { UndoToast } from '../../components/UndoToast';
@@ -8,11 +8,14 @@ import { formatDate, today } from '../../dates';
 import { useDensity } from '../../hooks/useDensity';
 import { useShortcuts } from '../../hooks/useShortcuts';
 import { uuidv7 } from '../../ids';
+import { isNetworkFailure } from '../../outbox';
+import { useOutbox } from '../../Outbox';
 import { formatAmount, fromMinor, toMinor } from '../../money';
 import { AccountDetails } from './AccountDetails';
 import { emptyDraft, fromEntry, toRequest, type Draft, type DraftContext } from './entryDraft';
 import { EntryForm } from './EntryForm';
-import { amountOn, describeEntry, isOpeningBalance, toLineRequests } from './entryText';
+import { amountOn, describeEntry, entryFromRequest, isOpeningBalance, toLineRequests } from './entryText';
+import { isFiltered, LedgerFilters, noFilter } from './LedgerFilters';
 import { ShortcutHelp } from './ShortcutHelp';
 
 type Editing = { entry: Entry | null; draft: Draft };
@@ -30,12 +33,14 @@ export function LedgerScreen() {
 
 function Ledger({ account }: { account: Account }) {
   const data = useAppData();
+  const outbox = useOutbox();
   const [pages, setPages] = useState<EntryPage[]>([]);
   const [selected, setSelected] = useState(-1);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleted, setDeleted] = useState<Entry | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [notice, setNotice] = useState<string>();
+  const [filter, setFilter] = useState<LedgerFilter>(noFilter);
   const [quickKey, setQuickKey] = useState(0);
   const { density, toggleDensity } = useDensity();
   const tableRef = useRef<HTMLTableSectionElement>(null);
@@ -48,13 +53,13 @@ function Ledger({ account }: { account: Account }) {
   const exponent = data.exponentOf(account.currency);
 
   const reload = useCallback(async () => {
-    setPages([await api.accountEntries(account.id, null)]);
+    setPages([await api.accountEntries(account.id, null, filter)]);
     await data.reloadAccounts();
-  }, [account.id, data]);
+  }, [account.id, data, filter]);
 
   useEffect(() => {
-    api.accountEntries(account.id, null).then((page) => setPages([page]));
-  }, [account.id]);
+    api.accountEntries(account.id, null, filter).then((page) => setPages([page]));
+  }, [account.id, filter, outbox.syncedCount]);
 
   const rows: Row[] = useMemo(
     () =>
@@ -69,12 +74,19 @@ function Ledger({ account }: { account: Account }) {
       }),
     [pages, account.id, exponent],
   );
+  const waiting = outbox.items.filter((item) => item.accountId === account.id);
+  const waitingCreates = waiting.flatMap((item) => (item.kind === 'create' ? [entryFromRequest(item.request, account.currency)] : []));
+  const waitingStatus = new Map(
+    waiting.flatMap((item): [string, string][] =>
+      item.kind === 'change' ? [[item.request.id, 'Change waiting to sync']] : item.kind === 'delete' ? [[item.entryId, 'Deletion waiting to sync']] : [],
+    ),
+  );
   const payees = useMemo(() => [...new Set(rows.map((row) => row.entry.payee).filter((payee): payee is string => !!payee))], [rows]);
   const next = pages.at(-1)?.next ?? null;
 
   async function loadOlder() {
     if (next) {
-      const page = await api.accountEntries(account.id, next);
+      const page = await api.accountEntries(account.id, next, filter);
       setPages((current) => [...current, page]);
     }
   }
@@ -91,7 +103,16 @@ function Ledger({ account }: { account: Account }) {
         await api.createEntry(built.request);
       }
     } catch (failure) {
-      return failure instanceof Error ? failure.message : String(failure);
+      if (!isNetworkFailure(failure)) {
+        return failure instanceof Error ? failure.message : String(failure);
+      }
+      outbox.enqueue(
+        entry
+          ? { kind: 'change', accountId: account.id, request: built.request, revision: entry.revision }
+          : { kind: 'create', accountId: account.id, request: built.request },
+      );
+      setEditing(null);
+      return null;
     }
     setEditing(null);
     await reload();
@@ -99,8 +120,17 @@ function Ledger({ account }: { account: Account }) {
   }
 
   async function remove(entry: Entry) {
-    await api.deleteEntry(entry.id, entry.revision);
     setEditing(null);
+    try {
+      await api.deleteEntry(entry.id, entry.revision);
+    } catch (failure) {
+      if (!isNetworkFailure(failure)) {
+        setNotice(failure instanceof Error ? failure.message : String(failure));
+        return;
+      }
+      outbox.enqueue({ kind: 'delete', accountId: account.id, entryId: entry.id, revision: entry.revision });
+      return;
+    }
     setDeleted(entry);
     await reload();
   }
@@ -247,6 +277,8 @@ function Ledger({ account }: { account: Account }) {
         />
       )}
 
+      <LedgerFilters filter={filter} categories={categories} onChange={setFilter} />
+
       <table className="ledger-table">
         <thead>
           <tr>
@@ -257,11 +289,23 @@ function Ledger({ account }: { account: Account }) {
               Amount
             </th>
             <th scope="col" className="numeric">
-              Balance
+              {isFiltered(filter) ? '' : 'Balance'}
             </th>
           </tr>
         </thead>
         <tbody ref={tableRef}>
+          {waitingCreates.map((entry) => (
+            <tr key={entry.id} className="waiting">
+              <td>{formatDate(entry.bookedOn, data.settings.dateFormat, data.locale)}</td>
+              <td>
+                {entry.payee ?? <span className="faint">No payee</span>}
+                <span className="badge">Waiting to sync</span>
+              </td>
+              <td>{describeEntry(entry, account.id, accounts, categoriesById)}</td>
+              <td className="numeric amount">{formatAmount(amountOn(entry, account.id), account.currency, data.locale, 'exceptZero')}</td>
+              <td />
+            </tr>
+          ))}
           {rows.map((row, index) => (
             <tr
               key={row.entry.id}
@@ -275,6 +319,7 @@ function Ledger({ account }: { account: Account }) {
               <td>{formatDate(row.entry.bookedOn, data.settings.dateFormat, data.locale)}</td>
               <td>
                 {row.entry.payee ?? <span className="faint">No payee</span>}
+                {waitingStatus.has(row.entry.id) && <span className="badge">{waitingStatus.get(row.entry.id)}</span>}
                 {row.entry.memo && <div className="row-memo">{row.entry.memo}</div>}
               </td>
               <td>{describeEntry(row.entry, account.id, accounts, categoriesById)}</td>
@@ -287,7 +332,7 @@ function Ledger({ account }: { account: Account }) {
         </tbody>
       </table>
 
-      {rows.length === 0 && <p className="lead">No entries yet. Add the first one above.</p>}
+      {rows.length === 0 && waitingCreates.length === 0 && <p className="lead">{isFiltered(filter) ? 'No entries match these filters.' : 'No entries yet. Add the first one above.'}</p>}
       {next && (
         <button className="button button-quiet" type="button" onClick={loadOlder}>
           Show older entries

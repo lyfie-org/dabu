@@ -42,6 +42,13 @@ Your financial data never leaves the server. Dabu makes one outbound connection 
 
 Any future feature that connects out, such as fetching exchange rates, will be listed here.
 
+## On your devices
+
+- When Dabu is reached over HTTPS or on `localhost`, the browser keeps a copy of the app and of the pages you have viewed, so Dabu still opens without a connection. Signing out deletes that copy of your data.
+- Entries you add or change while offline are kept in the browser's local storage until they reach the server. They stay there after signing out, so nothing you entered is lost, and they are sent the next time you sign in on that browser.
+- Sign-in, security settings and session lists are never kept on the device.
+- On a shared computer, sign out when you finish, and do not use Dabu offline there.
+
 ## Storage
 
 - Dabu refuses to start when its data folder is on a network filesystem such as NFS or SMB, where SQLite can corrupt data, unless `DABU_ALLOW_NETWORK_FS=true` is set.

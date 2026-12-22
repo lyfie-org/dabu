@@ -127,6 +127,17 @@ export type EntryPage = {
   balanceAfterFirst: Amount | null;
 };
 
+export type SearchResults = {
+  entries: Entry[];
+  next: string | null;
+};
+
+export type LedgerFilter = {
+  from: string;
+  to: string;
+  category: string;
+};
+
 export type HouseholdPerson = {
   id: string;
   displayName: string;
@@ -262,8 +273,25 @@ export const api = {
   changeCategory: (id: string, name: string, parentId: string | null) =>
     send<undefined>('PUT', `/api/v1/categories/${id}`, { name, parentId }),
   removeCategory: (id: string) => send<undefined>('DELETE', `/api/v1/categories/${id}`),
-  accountEntries: (accountId: string, before: string | null) =>
-    send<EntryPage>('GET', `/api/v1/accounts/${accountId}/entries${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  accountEntries: (accountId: string, before: string | null, filter: LedgerFilter) => {
+    const query = new URLSearchParams();
+    if (before) {
+      query.set('before', before);
+    }
+    if (filter.from) {
+      query.set('from', filter.from);
+    }
+    if (filter.to) {
+      query.set('to', filter.to);
+    }
+    if (filter.category) {
+      query.set('category', filter.category);
+    }
+    const suffix = query.size > 0 ? `?${query}` : '';
+    return send<EntryPage>('GET', `/api/v1/accounts/${accountId}/entries${suffix}`);
+  },
+  search: (text: string, before: string | null) =>
+    send<SearchResults>('GET', `/api/v1/search?q=${encodeURIComponent(text)}${before ? `&before=${before}` : ''}`),
   createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),
   changeEntry: (entry: EntryRequest, revision: number) => sendWithRevision<Entry>('PUT', `/api/v1/entries/${entry.id}`, revision, entry),
   deleteEntry: (id: string, revision: number) => sendWithRevision<undefined>('DELETE', `/api/v1/entries/${id}`, revision),

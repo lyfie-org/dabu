@@ -32,9 +32,40 @@ internal sealed class SqliteEntryStore(SqliteDatabase database, SqliteWriter wri
         return await LedgerRows.FindAsync(connection, null, householdId, id);
     }
 
-    public async Task<IReadOnlyList<Entry>> ListForAccountAsync(Guid accountId, EntryCursor? before, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Entry>> ListForAccountAsync(
+        Guid accountId,
+        EntryFilter filter,
+        EntryCursor? before,
+        int limit,
+        CancellationToken cancellationToken)
     {
-        var afterCursor = before is null ? "" : "and (posting.booked_on, posting.entry_id) < (@BookedOn, @EntryId)";
+        var conditions = new List<string>();
+        if (before is not null)
+        {
+            conditions.Add("and (posting.booked_on, posting.entry_id) < (@BookedOn, @EntryId)");
+        }
+
+        if (filter.From is not null)
+        {
+            conditions.Add("and posting.booked_on >= @From");
+        }
+
+        if (filter.To is not null)
+        {
+            conditions.Add("and posting.booked_on <= @To");
+        }
+
+        if (filter.CategoryIds.Count > 0)
+        {
+            conditions.Add("and exists (select 1 from posting other where other.entry_id = posting.entry_id and other.category_id in @CategoryIds)");
+        }
+
+        if (filter.UncategorizedOnly)
+        {
+            conditions.Add("and exists (select 1 from posting other where other.entry_id = posting.entry_id and other.kind = 'uncategorized')");
+        }
+
+        var filters = string.Join(' ', conditions);
         await using var connection = await database.OpenAsync(cancellationToken);
         return await LedgerRows.LoadAsync(
             connection,
@@ -44,11 +75,93 @@ internal sealed class SqliteEntryStore(SqliteDatabase database, SqliteWriter wri
                 entry.created_by, entry.created_at, entry.updated_at
             from posting
             join entry on entry.id = posting.entry_id
-            where posting.account_id = @accountId {afterCursor}
+            where posting.account_id = @accountId {filters}
             order by posting.booked_on desc, posting.entry_id desc
             limit @limit
             """,
-            new { accountId, before?.BookedOn, before?.EntryId, limit });
+            new
+            {
+                accountId,
+                before?.BookedOn,
+                before?.EntryId,
+                filter.From,
+                filter.To,
+                CategoryIds = GuidKeys.Of(filter.CategoryIds),
+                limit,
+            });
+    }
+
+    public async Task<SearchPage> SearchAsync(
+        Guid householdId,
+        string matchQuery,
+        IReadOnlyCollection<Guid> visibleAccountIds,
+        long? before,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var beforeCondition = before is null ? "" : "and entry_search.rowid < @before";
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var hits = (await connection.QueryAsync<SearchHit>(new CommandDefinition(
+            $"""
+            select entry.id, entry_search.rowid as search_rowid
+            from entry_search
+            join entry on entry.search_rowid = entry_search.rowid
+            where entry_search match @Match {beforeCondition}
+                and not exists (
+                    select 1 from posting
+                    where posting.entry_id = entry.id and posting.account_id is not null and posting.account_id not in @Visible)
+            order by entry_search.rowid desc
+            limit @limit
+            """,
+            new
+            {
+                Match = $"household : {SearchRows.HouseholdToken(householdId)} AND ({matchQuery})",
+                before,
+                Visible = GuidKeys.Of(visibleAccountIds),
+                limit,
+            },
+            cancellationToken: cancellationToken))).AsList();
+        if (hits.Count == 0)
+        {
+            return new SearchPage([], null);
+        }
+
+        var entries = (await LedgerRows.LoadAsync(
+                connection,
+                null,
+                "select id, household_id, booked_on, payee, memo, revision, created_by, created_at, updated_at from entry where id in @Ids",
+                new { Ids = GuidKeys.Of(hits.Select(hit => hit.Id)) }))
+            .ToDictionary(entry => entry.Id);
+        return new SearchPage(
+            hits.Select(hit => entries[hit.Id]).ToList(),
+            hits.Count == limit ? hits[^1].SearchRowid : null);
+    }
+
+    public async Task<int> IndexUnsearchableAsync(CancellationToken cancellationToken)
+    {
+        var indexed = 0;
+        while (true)
+        {
+            var batch = await writer.WriteAsync(async (connection, transaction) =>
+            {
+                var entries = await LedgerRows.LoadAsync(
+                    connection,
+                    transaction,
+                    "select id, household_id, booked_on, payee, memo, revision, created_by, created_at, updated_at from entry where search_rowid is null limit 500",
+                    new { });
+                foreach (var entry in entries)
+                {
+                    await SearchRows.IndexAsync(connection, transaction, entry);
+                }
+
+                return entries.Count;
+            }, cancellationToken);
+            indexed += batch;
+            if (batch == 0)
+            {
+                return indexed;
+            }
+        }
     }
 
     public async Task<long> BalanceThroughAsync(Guid accountId, EntryCursor through, CancellationToken cancellationToken)
@@ -168,6 +281,8 @@ internal sealed class SqliteEntryStore(SqliteDatabase database, SqliteWriter wri
                 new { householdId },
                 transaction),
             cancellationToken);
+
+    private sealed record SearchHit(Guid Id, long SearchRowid);
 
     private Task RecordRevisionAsync(SqliteConnection connection, SqliteTransaction transaction, Entry existing, string change, Actor actor) =>
         connection.ExecuteAsync(

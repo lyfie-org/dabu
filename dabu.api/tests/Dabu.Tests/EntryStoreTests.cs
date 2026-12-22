@@ -142,7 +142,7 @@ public sealed class EntryStoreTests : IAsyncLifetime
         EntryCursor? cursor = null;
         while (true)
         {
-            var page = await entries.ListForAccountAsync(accounts[0].Id, cursor, 10, Requests.Cancellation);
+            var page = await entries.ListForAccountAsync(accounts[0].Id, EntryFilter.None, cursor, 10, Requests.Cancellation);
             seen.AddRange(page);
             if (page.Count < 10)
             {

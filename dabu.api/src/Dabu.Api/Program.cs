@@ -47,7 +47,7 @@ var app = builder.Build();
 
 try
 {
-    app.PrepareData();
+    await app.PrepareDataAsync();
 }
 catch (StartupRefusedException exception)
 {
@@ -75,6 +75,7 @@ app.MapExternalSignInEndpoints();
 app.MapLedgerAccountEndpoints();
 app.MapCategoryEndpoints();
 app.MapEntryEndpoints();
+app.MapSearchEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

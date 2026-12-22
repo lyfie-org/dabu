@@ -3,13 +3,16 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router';
 import { api, ApiError, type CurrentUser } from './api';
 import { AppDataProvider } from './AppData';
 import { AppShell } from './components/AppShell';
+import { OutboxProvider, SyncBanner } from './Outbox';
 import { AccountsScreen } from './screens/AccountsScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LedgerScreen } from './screens/ledger/LedgerScreen';
+import { SearchScreen } from './screens/SearchScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
+import { forgetCachedData } from './serviceWorker';
 import { useTheme } from './useTheme';
 
 type View =
@@ -55,6 +58,7 @@ export function App() {
 
   async function signOut() {
     await api.signOut();
+    await forgetCachedData();
     navigate('/', { replace: true });
     setView({ screen: 'signIn' });
   }
@@ -69,16 +73,19 @@ export function App() {
     case 'signedIn':
       return (
         <AppDataProvider user={view.user}>
-          <AppShell theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut}>
-            <Routes>
+          <OutboxProvider userId={view.user.id}>
+            <AppShell theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut} banner={<SyncBanner />}>
+              <Routes>
               <Route path="/" element={<HomeScreen />} />
               <Route path="/accounts" element={<AccountsScreen />} />
               <Route path="/accounts/:id" element={<LedgerScreen />} />
               <Route path="/categories" element={<CategoriesScreen />} />
+              <Route path="/search" element={<SearchScreen />} />
               <Route path="/settings" element={<SettingsScreen />} />
               <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </AppShell>
+              </Routes>
+            </AppShell>
+          </OutboxProvider>
         </AppDataProvider>
       );
     case 'unavailable':

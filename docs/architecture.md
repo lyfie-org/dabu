@@ -37,6 +37,14 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 dotnet run --project dabu.api/bench/Dabu.Bench -c Release -- /tmp/dabu-bench 1000000
 ```
 
+## Search
+
+Entries are indexed with SQLite's FTS5 by payee, note, tags and amount. Each indexed row's id is the booking day shifted left by 24 bits plus a counter within that day, so the index's own order is newest first: the newest 50 matches are read straight off the index without sorting every match. The index is updated in the same transaction as the entry; entries that predate it are indexed at startup.
+
+## Offline
+
+The web app is a progressive web app. A service worker keeps the app shell and the data you have viewed, so it opens without a connection over HTTPS or on `localhost`. Changes made offline wait in an outbox in the browser and are sent in order when the connection returns. Creating an entry is safe to repeat because the client chose its id; changing or deleting one names the revision it started from, so a conflict is reported instead of overwriting someone else's change.
+
 ## Writes, jobs and audit
 
 - Every change goes through one writer queue in the server process, one short transaction at a time, so writers never wait on SQLite's lock.

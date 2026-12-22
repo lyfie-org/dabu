@@ -94,9 +94,10 @@ describe('ledger', () => {
     const user = userEvent.setup();
     renderLedger();
 
-    await user.type(await screen.findByLabelText('Payee'), 'Bakery');
-    await user.selectOptions(screen.getByLabelText('Category', { selector: 'select' }), 'Food');
-    await user.type(screen.getByLabelText('Amount (INR)'), '120.5{Enter}');
+    const quick = within(await screen.findByRole('form', { name: 'New entry' }));
+    await user.type(quick.getByLabelText('Payee'), 'Bakery');
+    await user.selectOptions(quick.getByRole('combobox', { name: 'Category' }), 'Food');
+    await user.type(quick.getByLabelText('Amount (INR)'), '120.5{Enter}');
 
     const posted = requests.find((request) => request.route === 'POST /api/v1/entries')?.body as { payee: string; lines: unknown[] };
     expect(posted.payee).toBe('Bakery');
@@ -104,7 +105,7 @@ describe('ledger', () => {
       { accountId: 'savings', amount: '-120.50' },
       { categoryId: 'food', amount: '120.50', currency: 'INR' },
     ]);
-    expect(screen.getByLabelText('Payee')).toHaveProperty('value', '');
+    expect(quick.getByLabelText('Payee')).toHaveProperty('value', '');
   });
 
   it('deletes the selected entry from the keyboard and can undo it', async () => {
@@ -142,5 +143,23 @@ describe('ledger', () => {
     await user.keyboard('?');
 
     expect(screen.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeDefined();
+  });
+
+  it('keeps an entry made offline on the device and marks it as waiting', async () => {
+    server(() => [shop], {
+      'POST /api/v1/entries': () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    const user = userEvent.setup();
+    renderLedger();
+
+    const quick = within(await screen.findByRole('form', { name: 'New entry' }));
+    await user.type(quick.getByLabelText('Payee'), 'Train ticket');
+    await user.type(quick.getByLabelText('Amount (INR)'), '60{Enter}');
+
+    expect(await screen.findByText('Waiting to sync')).toBeDefined();
+    expect(screen.getByText('1 change is waiting to sync.')).toBeDefined();
+    expect(JSON.parse(localStorage.getItem('dabu.outbox.asha') as string)).toHaveLength(1);
   });
 });

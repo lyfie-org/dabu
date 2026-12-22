@@ -1,3 +1,4 @@
+using Dabu.Core.Ledger;
 using Dabu.Data;
 using Dabu.Data.Migrations;
 using Dabu.Data.Storage;
@@ -14,7 +15,7 @@ public static class DataStartup
         return new DataDirectory(Path.GetFullPath(root));
     }
 
-    public static void PrepareData(this WebApplication app)
+    public static async Task PrepareDataAsync(this WebApplication app)
     {
         var directory = app.Services.GetRequiredService<DataDirectory>();
         Directory.CreateDirectory(directory.Root);
@@ -34,6 +35,12 @@ public static class DataStartup
         catch (MigrationFailedException exception)
         {
             throw new StartupRefusedException(exception.Message);
+        }
+
+        var indexed = await app.Services.GetRequiredService<IEntryStore>().IndexUnsearchableAsync(CancellationToken.None);
+        if (indexed > 0)
+        {
+            app.Logger.LogInformation("Added {Count} entries to the search index", indexed);
         }
     }
 }

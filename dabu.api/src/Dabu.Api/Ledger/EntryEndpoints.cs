@@ -180,9 +180,13 @@ public static class EntryEndpoints
         Guid id,
         string? before,
         int? limit,
+        DateOnly? from,
+        DateOnly? to,
+        string? category,
         HttpContext context,
         IUserStore users,
         IAccountStore accounts,
+        ICategoryStore categories,
         IEntryStore entries,
         CancellationToken cancellationToken)
     {
@@ -199,11 +203,17 @@ public static class EntryEndpoints
             return Results.Problem("Use the cursor from the previous page.", statusCode: StatusCodes.Status400BadRequest);
         }
 
+        var filter = await FilterAsync(from, to, category, user.HouseholdId, categories, cancellationToken);
+        if (filter is null)
+        {
+            return Results.Problem("Filter by a category id or by uncategorized.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
         var pageSize = Math.Clamp(limit ?? DefaultPageSize, 1, MaxPageSize);
-        var page = await entries.ListForAccountAsync(id, cursor, pageSize, cancellationToken);
+        var page = await entries.ListForAccountAsync(id, filter, cursor, pageSize, cancellationToken);
         var next = page.Count == pageSize ? $"{page[^1].BookedOn:yyyy-MM-dd}~{page[^1].Id}" : null;
         var account = visible.Single(item => item.Id == id);
-        var balanceAfterFirst = page.Count == 0
+        var balanceAfterFirst = page.Count == 0 || !filter.IsEmpty
             ? null
             : AmountView.From(await entries.BalanceThroughAsync(id, new EntryCursor(page[0].BookedOn, page[0].Id), cancellationToken), account.Currency);
         return Results.Ok(new EntryPage(page.Select(EntryView.From).ToList(), next, balanceAfterFirst));
@@ -242,6 +252,42 @@ public static class EntryEndpoints
             plan.Postings,
             tags);
         return (entry, null);
+    }
+
+    private static async Task<EntryFilter?> FilterAsync(
+        DateOnly? from,
+        DateOnly? to,
+        string? category,
+        Guid householdId,
+        ICategoryStore categories,
+        CancellationToken cancellationToken)
+    {
+        if (category is null)
+        {
+            return new EntryFilter(from, to, [], false);
+        }
+
+        if (category == "uncategorized")
+        {
+            return new EntryFilter(from, to, [], true);
+        }
+
+        if (!Guid.TryParse(category, out var categoryId))
+        {
+            return null;
+        }
+
+        var all = await categories.ListAsync(householdId, cancellationToken);
+        var included = new HashSet<Guid> { categoryId };
+        var added = true;
+        while (added)
+        {
+            var children = all.Where(item => item.ParentId is { } parent && included.Contains(parent) && !included.Contains(item.Id)).ToList();
+            included.UnionWith(children.Select(item => item.Id));
+            added = children.Count > 0;
+        }
+
+        return new EntryFilter(from, to, included, false);
     }
 
     private static EntryCursor? ParseCursor(string cursor)

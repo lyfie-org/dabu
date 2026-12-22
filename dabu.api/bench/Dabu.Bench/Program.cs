@@ -42,9 +42,13 @@ var middle = new EntryCursor(new DateOnly(2018, 6, 1), Guid.Empty);
 var results = new List<Measurement>
 {
     await Measure.ReadAsync("Ledger page, newest 50", directory, 25, 2,
-        () => entries.ListForAccountAsync(seed.AccountIds[0], null, 50, CancellationToken.None)),
+        () => entries.ListForAccountAsync(seed.AccountIds[0], EntryFilter.None, null, 50, CancellationToken.None)),
     await Measure.ReadAsync("Ledger page, deep in history", directory, 25, 2,
-        () => entries.ListForAccountAsync(seed.AccountIds[0], middle, 50, CancellationToken.None)),
+        () => entries.ListForAccountAsync(seed.AccountIds[0], EntryFilter.None, middle, 50, CancellationToken.None)),
+    await Measure.ReadAsync("Search one word, newest 50", directory, 150, 35,
+        () => entries.SearchAsync(seed.HouseholdId, "\"swiggy\"*", seed.AccountIds, null, 50, CancellationToken.None)),
+    await Measure.ReadAsync("Search two words, newest 50", directory, 150, 35,
+        () => entries.SearchAsync(seed.HouseholdId, "\"salary\"* AND \"7\"*", seed.AccountIds, null, 50, CancellationToken.None)),
     await Measure.ReadAsync("Balances of every account", directory, 25, 15,
         () => accounts.BalancesAsync(seed.AccountIds, CancellationToken.None)),
     await Measure.WritesAsync("Create one entry", 10, 200, index => entries.CreateAsync(
@@ -105,8 +109,13 @@ internal static class Seed
         await connection.OpenAsync();
         var transaction = connection.BeginTransaction();
         var insertEntry = Command(connection,
-            "insert into entry (id, household_id, booked_on, payee, revision, created_by, created_at, updated_at) values ($id, $household, $day, $payee, 1, $user, 0, 0)",
-            "$id", "$household", "$day", "$payee", "$user");
+            "insert into entry (id, household_id, booked_on, payee, revision, created_by, created_at, updated_at, search_rowid) values ($id, $household, $day, $payee, 1, $user, 0, 0, $search)",
+            "$id", "$household", "$day", "$payee", "$user", "$search");
+        var insertSearch = Command(connection,
+            "insert into entry_search (rowid, household, payee, memo, tags, amounts) values ($rowid, $household, $payee, '', '', $amounts)",
+            "$rowid", "$household", "$payee", "$amounts");
+        var household = $"h{Convert.ToHexStringLower(Bytes(seed.HouseholdId))}";
+        var entriesPerDay = new Dictionary<DateOnly, long>();
         var insertPosting = Command(connection,
             "insert into posting (id, entry_id, household_id, booked_on, kind, account_id, category_id, minor_units, currency) values ($id, $entry, $household, $day, $kind, $account, $category, $units, $currency)",
             "$id", "$entry", "$household", "$day", "$kind", "$account", "$category", "$units", "$currency");
@@ -115,11 +124,17 @@ internal static class Seed
         {
             var accountIndex = random.Next(seed.AccountIds.Length);
             var payee = Payees[random.Next(Payees.Length)];
-            var day = firstDay.AddDays(random.Next(16 * 365)).ToString("yyyy-MM-dd");
+            var date = firstDay.AddDays(random.Next(16 * 365));
+            var day = date.ToString("yyyy-MM-dd");
             var units = payee == "Salary" ? random.Next(5_000_000, 50_000_000) : -random.Next(100, 5_000_000);
             var entryId = Bytes(Guid.CreateVersion7());
+            var sequence = entriesPerDay[date] = entriesPerDay.GetValueOrDefault(date) + 1;
+            var searchRowid = ((long)date.DayNumber << 24) + sequence;
+            var payeeText = $"{payee} {random.Next(1, 999)}";
+            var magnitude = Math.Abs(units);
 
-            Run(insertEntry, transaction, entryId, Bytes(seed.HouseholdId), day, $"{payee} {random.Next(1, 999)}", Bytes(seed.UserId));
+            Run(insertEntry, transaction, entryId, Bytes(seed.HouseholdId), day, payeeText, Bytes(seed.UserId), searchRowid);
+            Run(insertSearch, transaction, searchRowid, household, payeeText, $"{magnitude / 100}.{magnitude % 100:D2}");
             Run(insertPosting, transaction, Bytes(Guid.CreateVersion7()), entryId, Bytes(seed.HouseholdId), day, "account",
                 Bytes(seed.AccountIds[accountIndex]), DBNull.Value, (long)units, seed.Currencies[accountIndex]);
             Run(insertPosting, transaction, Bytes(Guid.CreateVersion7()), entryId, Bytes(seed.HouseholdId), day, "category",
@@ -191,11 +206,18 @@ internal static partial class Measure
 {
     private const int DontNeed = 4;
     private const int WarmRuns = 9;
+    private const int ColdRuns = 5;
 
     public static async Task<Measurement> ReadAsync<T>(string name, DataDirectory directory, double coldBudget, double warmBudget, Func<Task<T>> read)
     {
         await read();
-        var cold = EvictFromPageCache(directory) ? await TimeAsync(read) : (double?)null;
+        var coldRuns = new List<double>();
+        for (var run = 0; run < ColdRuns && EvictFromPageCache(directory); run++)
+        {
+            coldRuns.Add(await TimeAsync(read));
+        }
+
+        var cold = coldRuns.Count == 0 ? (double?)null : coldRuns.Order().ElementAt(coldRuns.Count / 2);
         var warm = new List<double>();
         for (var run = 0; run < WarmRuns; run++)
         {

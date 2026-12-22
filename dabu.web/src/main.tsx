@@ -6,6 +6,7 @@ import '@fontsource/dm-mono/500.css';
 import '@fontsource-variable/fraunces';
 import './styles.css';
 import { App } from './App';
+import { registerServiceWorker } from './serviceWorker';
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
@@ -14,3 +15,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+if (import.meta.env.PROD) {
+  registerServiceWorker();
+}

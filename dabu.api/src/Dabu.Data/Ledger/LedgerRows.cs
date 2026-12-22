@@ -40,11 +40,13 @@ internal static class LedgerRows
 
         await TagAsync(connection, transaction, entry);
         await AdjustMonthTotalsAsync(connection, transaction, entry, 1);
+        await SearchRows.IndexAsync(connection, transaction, entry);
     }
 
     public static async Task RemoveAsync(SqliteConnection connection, SqliteTransaction transaction, Entry entry)
     {
         await AdjustMonthTotalsAsync(connection, transaction, entry, -1);
+        await SearchRows.UnindexAsync(connection, transaction, entry.Id);
         await connection.ExecuteAsync(
             """
             delete from entry_tag where entry_id = @Id;
