@@ -14,6 +14,7 @@ import { formatAmount, fromMinor, toMinor } from '../../money';
 import { AccountDetails } from './AccountDetails';
 import { emptyDraft, fromEntry, toRequest, type Draft, type DraftContext } from './entryDraft';
 import { EntryForm } from './EntryForm';
+import { HoldingsPanel } from './HoldingsPanel';
 import { amountOn, describeEntry, entryFromRequest, isOpeningBalance, toLineRequests } from './entryText';
 import { isFiltered, LedgerFilters, noFilter } from './LedgerFilters';
 import { ShortcutHelp } from './ShortcutHelp';
@@ -28,7 +29,11 @@ export function LedgerScreen() {
   const { id } = useParams();
   const data = useAppData();
   const account = data.accounts.find((candidate) => candidate.id === id);
-  return account ? <Ledger key={account.id} account={account} /> : <p className="lead">That account does not exist or is not shared with you.</p>;
+  return account ? (
+    <Ledger key={account.id} account={account} />
+  ) : (
+    <p className="lead">That account does not exist or is not shared with you.</p>
+  );
 }
 
 function Ledger({ account }: { account: Account }) {
@@ -78,7 +83,11 @@ function Ledger({ account }: { account: Account }) {
   const waitingCreates = waiting.flatMap((item) => (item.kind === 'create' ? [entryFromRequest(item.request, account.currency)] : []));
   const waitingStatus = new Map(
     waiting.flatMap((item): [string, string][] =>
-      item.kind === 'change' ? [[item.request.id, 'Change waiting to sync']] : item.kind === 'delete' ? [[item.entryId, 'Deletion waiting to sync']] : [],
+      item.kind === 'change'
+        ? [[item.request.id, 'Change waiting to sync']]
+        : item.kind === 'delete'
+          ? [[item.entryId, 'Deletion waiting to sync']]
+          : [],
     ),
   );
   const payees = useMemo(() => [...new Set(rows.map((row) => row.entry.payee).filter((payee): payee is string => !!payee))], [rows]);
@@ -332,12 +341,16 @@ function Ledger({ account }: { account: Account }) {
         </tbody>
       </table>
 
-      {rows.length === 0 && waitingCreates.length === 0 && <p className="lead">{isFiltered(filter) ? 'No entries match these filters.' : 'No entries yet. Add the first one above.'}</p>}
+      {rows.length === 0 && waitingCreates.length === 0 && (
+        <p className="lead">{isFiltered(filter) ? 'No entries match these filters.' : 'No entries yet. Add the first one above.'}</p>
+      )}
       {next && (
         <button className="button button-quiet" type="button" onClick={loadOlder}>
           Show older entries
         </button>
       )}
+
+      {account.kind === 'investment' && <HoldingsPanel account={account} />}
 
       <AccountDetails account={account} />
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { uuidv7 } from './ids';
-import { formatAmount, fromMinor, parseTypedAmount, toMinor } from './money';
+import { formatAmount, formatRate, fromMinor, parseTypedAmount, toMinor } from './money';
 
 describe('money', () => {
   it.each([
@@ -40,5 +40,11 @@ describe('money', () => {
 
     expect(earlier).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(earlier < later).toBe(true);
+  });
+
+  it('shows rates to six significant digits', () => {
+    expect(formatRate('92.3013724209', 'en-IN')).toBe('92.3014');
+    expect(formatRate('0.0119047619', 'en-IN')).toBe('0.0119048');
+    expect(formatRate('19759.17', 'en-IN')).toBe('19,759.2');
   });
 });

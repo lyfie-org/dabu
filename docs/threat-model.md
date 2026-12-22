@@ -40,7 +40,9 @@ Your financial data never leaves the server. Dabu makes one outbound connection 
 
 - **A daily check for a new release.** Dabu asks GitHub for the latest release of `lyfie-org/dabu`. The request carries no identifier, no version number and nothing about your server or your data; GitHub sees only your address, as with any web request.
 
-Any future feature that connects out, such as fetching exchange rates, will be listed here.
+- **A daily download of exchange rates.** Dabu asks the rate source for its latest published rates, by default the European Central Bank's reference rates through [Frankfurter](https://frankfurter.dev). The request names no currency, carries no identifier and nothing about your accounts; every server asks the same question. Set `DABU_RATES_URL` to point at a Frankfurter instance you run yourself.
+
+Any future feature that connects out will be listed here.
 
 ## On your devices
 

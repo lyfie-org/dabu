@@ -138,6 +138,57 @@ export type LedgerFilter = {
   category: string;
 };
 
+export type Rate = {
+  base: string;
+  quote: string;
+  on: string;
+  rate: string;
+  source: 'fetched' | 'manual';
+};
+
+export type RateList = {
+  to: string;
+  on: string;
+  currencies: { currency: string; rate: Rate | null }[];
+  manual: Rate[];
+};
+
+export type NetWorthLine = {
+  accountId: string;
+  name: string;
+  kind: AccountKind;
+  value: Amount;
+  holdings: Amount | null;
+  converted: Amount | null;
+  rate: Rate | null;
+};
+
+export type NetWorth = {
+  currency: string;
+  on: string;
+  accounts: NetWorthLine[];
+  assets: Amount;
+  liabilities: Amount;
+  total: Amount;
+  missingRates: string[];
+};
+
+export type Holding = {
+  id: string;
+  name: string;
+  quantity: string;
+  price: string;
+  pricedOn: string;
+  value: Amount;
+};
+
+export type HoldingRequest = {
+  name: string;
+  quantity: string;
+  price: string;
+  pricedOn: string;
+};
+
 export type HouseholdPerson = {
   id: string;
   displayName: string;
@@ -290,6 +341,14 @@ export const api = {
     const suffix = query.size > 0 ? `?${query}` : '';
     return send<EntryPage>('GET', `/api/v1/accounts/${accountId}/entries${suffix}`);
   },
+  netWorth: (currency: string | null) => send<NetWorth>('GET', `/api/v1/net-worth${currency ? `?currency=${currency}` : ''}`),
+  rates: (to: string | null) => send<RateList>('GET', `/api/v1/rates${to ? `?to=${to}` : ''}`),
+  saveRate: (rate: Omit<Rate, 'source'>) => send<Rate>('POST', '/api/v1/rates', rate),
+  removeRate: (rate: Rate) => send<undefined>('DELETE', `/api/v1/rates/manual?base=${rate.base}&quote=${rate.quote}&on=${rate.on}`),
+  holdings: (accountId: string) => send<Holding[]>('GET', `/api/v1/accounts/${accountId}/holdings`),
+  saveHolding: (accountId: string, id: string, holding: HoldingRequest) =>
+    send<Holding>('PUT', `/api/v1/accounts/${accountId}/holdings/${id}`, holding),
+  removeHolding: (accountId: string, id: string) => send<undefined>('DELETE', `/api/v1/accounts/${accountId}/holdings/${id}`),
   search: (text: string, before: string | null) =>
     send<SearchResults>('GET', `/api/v1/search?q=${encodeURIComponent(text)}${before ? `&before=${before}` : ''}`),
   createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),

@@ -3,6 +3,7 @@ using Dabu.Api.Health;
 using Dabu.Api.Hosting;
 using Dabu.Api.Jobs;
 using Dabu.Api.Ledger;
+using Dabu.Api.Rates;
 using Dabu.Api.Security;
 using Dabu.Api.Settings;
 using Dabu.Api.Updates;
@@ -30,12 +31,15 @@ builder.Services.AddHttpClient<UpdateChecker>();
 builder.Services.AddSingleton<JobRunner>();
 builder.Services.AddTransient<IJobHandler, HousekeepingJob>();
 builder.Services.AddTransient<IJobHandler, UpdateCheckJob>();
+builder.Services.AddHttpClient<RateFetcher>();
+builder.Services.AddTransient<IJobHandler>(provider => provider.GetRequiredService<RateFetcher>());
 builder.Services.AddHostedService<JobWorker>();
 
 try
 {
     builder.Services.AddTrustedProxies(builder.Configuration);
     ExternalSignIn.AddExternalSignIn(builder.Services, builder.Configuration);
+    builder.Services.AddSingleton(RateSourceSettings.From(builder.Configuration));
 }
 catch (StartupRefusedException exception)
 {
@@ -76,6 +80,9 @@ app.MapLedgerAccountEndpoints();
 app.MapCategoryEndpoints();
 app.MapEntryEndpoints();
 app.MapSearchEndpoints();
+app.MapRateEndpoints();
+app.MapNetWorthEndpoints();
+app.MapHoldingEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

@@ -18,15 +18,29 @@ export function LedgerFilters({ filter, categories, onChange }: LedgerFiltersPro
     <form className="ledger-filters" role="search" aria-label="Filter entries" onSubmit={(event) => event.preventDefault()}>
       <label className="entry-field">
         <span>From</span>
-        <input type="date" aria-label="Filter from date" value={filter.from} onChange={(event) => onChange({ ...filter, from: event.target.value })} />
+        <input
+          type="date"
+          aria-label="Filter from date"
+          value={filter.from}
+          onChange={(event) => onChange({ ...filter, from: event.target.value })}
+        />
       </label>
       <label className="entry-field">
         <span>To</span>
-        <input type="date" aria-label="Filter to date" value={filter.to} onChange={(event) => onChange({ ...filter, to: event.target.value })} />
+        <input
+          type="date"
+          aria-label="Filter to date"
+          value={filter.to}
+          onChange={(event) => onChange({ ...filter, to: event.target.value })}
+        />
       </label>
       <label className="entry-field">
         <span>Category</span>
-        <select aria-label="Filter by category" value={filter.category} onChange={(event) => onChange({ ...filter, category: event.target.value })}>
+        <select
+          aria-label="Filter by category"
+          value={filter.category}
+          onChange={(event) => onChange({ ...filter, category: event.target.value })}
+        >
           <option value="">Any</option>
           <option value="uncategorized">Uncategorized</option>
           {categories.map((category) => (

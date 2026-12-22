@@ -50,10 +50,18 @@ export function AccountDetails({ account }: { account: Account }) {
           <div className="form-actions">
             {others.map((person) => (
               <span key={person.id} className="form-actions">
-                <button className="button button-quiet" type="button" onClick={() => run(() => api.shareAccount(account.id, person.id), `Shared with ${person.displayName}.`)}>
+                <button
+                  className="button button-quiet"
+                  type="button"
+                  onClick={() => run(() => api.shareAccount(account.id, person.id), `Shared with ${person.displayName}.`)}
+                >
                   Share with {person.displayName}
                 </button>
-                <button className="button button-quiet" type="button" onClick={() => run(() => api.unshareAccount(account.id, person.id), `Stopped sharing with ${person.displayName}.`)}>
+                <button
+                  className="button button-quiet"
+                  type="button"
+                  onClick={() => run(() => api.unshareAccount(account.id, person.id), `Stopped sharing with ${person.displayName}.`)}
+                >
                   Stop sharing
                 </button>
               </span>
@@ -62,7 +70,11 @@ export function AccountDetails({ account }: { account: Account }) {
         </div>
       )}
       <div className="panel-row">
-        <p>{account.closed ? 'Closed accounts keep their history but take no new entries.' : 'Close an account you no longer use. Its history stays.'}</p>
+        <p>
+          {account.closed
+            ? 'Closed accounts keep their history but take no new entries.'
+            : 'Close an account you no longer use. Its history stays.'}
+        </p>
         <button
           className="button button-quiet"
           type="button"

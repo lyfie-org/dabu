@@ -7,7 +7,15 @@ import type { Entry } from '../../api';
 import { fakeServer } from '../../test-server';
 
 const asha = { id: 'asha', userName: 'asha', displayName: 'Asha', role: 'admin' };
-const savings = { id: 'savings', name: 'Savings', kind: 'bank', currency: 'INR', mine: true, closed: false, balances: [{ amount: '550.00', currency: 'INR' }] };
+const savings = {
+  id: 'savings',
+  name: 'Savings',
+  kind: 'bank',
+  currency: 'INR',
+  mine: true,
+  closed: false,
+  balances: [{ amount: '550.00', currency: 'INR' }],
+};
 const food = { id: 'food', parentId: null, name: 'Food' };
 
 const shop: Entry = {
@@ -81,7 +89,11 @@ describe('ledger', () => {
 
     await screen.findByText('Corner shop');
     const rows = screen.getAllByRole('row');
-    const cells = rows.slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent));
+    const cells = rows.slice(1).map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    );
 
     expect(cells).toEqual([
       ['2026-12-02', 'Corner shop', 'Food', '-₹450.00', '₹550.00'],

@@ -9,7 +9,12 @@ export function isOpeningBalance(entry: Entry): boolean {
   return entry.lines.some((line) => line.kind === 'opening');
 }
 
-export function describeEntry(entry: Entry, accountId: string, accounts: Map<string, Account>, categories: Map<string, CategoryNode>): string {
+export function describeEntry(
+  entry: Entry,
+  accountId: string,
+  accounts: Map<string, Account>,
+  categories: Map<string, CategoryNode>,
+): string {
   if (isOpeningBalance(entry)) {
     return 'Opening balance';
   }

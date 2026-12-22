@@ -2,14 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, type DateFormat, type PersonalSettings } from '../../api';
 import { useAppData } from '../../AppData';
 import { SelectField } from '../../components/SelectField';
-import {
-  currencyOptions,
-  dateFormatOptions,
-  localeOptions,
-  monthDayOptions,
-  monthOptions,
-  weekStartOptions,
-} from './preferenceOptions';
+import { currencyOptions, dateFormatOptions, localeOptions, monthDayOptions, monthOptions, weekStartOptions } from './preferenceOptions';
 
 type PreferencesFormProps = {
   saved: PersonalSettings;

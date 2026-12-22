@@ -66,6 +66,18 @@ public sealed class MigratorTests : IDisposable
     }
 
     [Fact]
+    public void AnOlderVersionRefusesADatabaseANewerVersionUpgraded()
+    {
+        migrator.Apply([CreateNotes, AddTitle]);
+
+        var refusal = Assert.Throws<DatabaseTooNewException>(() => migrator.Apply([CreateNotes]));
+
+        Assert.Contains("schema 2", refusal.Message);
+        Assert.Contains("only knows schema 1", refusal.Message);
+        Assert.Equal(["body", "id", "title"], Columns("note"));
+    }
+
+    [Fact]
     public void TheShippedMigrationsApplyCleanly()
     {
         migrator.Apply(Migrator.Embedded);

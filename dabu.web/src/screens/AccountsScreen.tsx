@@ -77,7 +77,12 @@ export function AccountsScreen() {
             options={data.currencies.map((currency) => ({ value: currency.code, label: `${currency.code} · ${currency.name}` }))}
             defaultValue={defaultCurrency}
           />
-          <Field label="Balance today" name="openingBalance" inputMode="decimal" hint="Leave empty to start from zero. Use a minus sign for money owed." />
+          <Field
+            label="Balance today"
+            name="openingBalance"
+            inputMode="decimal"
+            hint="Leave empty to start from zero. Use a minus sign for money owed."
+          />
           <Field label="Balance on" name="openingOn" type="date" defaultValue={today()} />
           {error && (
             <p className="error" role="alert">
@@ -117,9 +122,7 @@ export function AccountsScreen() {
                   {account.closed && <span className="badge">Closed</span>}
                 </td>
                 <td>{kindLabels[account.kind]}</td>
-                <td className="numeric amount">
-                  {formatAmount(account.balances[0]?.amount ?? '0', account.currency, data.locale)}
-                </td>
+                <td className="numeric amount">{formatAmount(account.balances[0]?.amount ?? '0', account.currency, data.locale)}</td>
               </tr>
             ))}
           </tbody>

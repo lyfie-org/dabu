@@ -1,3 +1,4 @@
+using Dabu.Api.Rates;
 using Dabu.Api.Updates;
 using Dabu.Core.Jobs;
 
@@ -38,6 +39,7 @@ public sealed class JobWorker(
         if (!environment.IsDevelopment())
         {
             await queue.EnqueueAsync(UpdateCheckJob.JobKind, $"{UpdateCheckJob.JobKind}:{day}", now, cancellationToken);
+            await queue.EnqueueAsync(RateFetcher.JobKind, $"{RateFetcher.JobKind}:{day}", now, cancellationToken);
         }
     }
 }

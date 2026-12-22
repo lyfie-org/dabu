@@ -36,6 +36,10 @@ public static class DataStartup
         {
             throw new StartupRefusedException(exception.Message);
         }
+        catch (DatabaseTooNewException exception)
+        {
+            throw new StartupRefusedException(exception.Message);
+        }
 
         var indexed = await app.Services.GetRequiredService<IEntryStore>().IndexUnsearchableAsync(CancellationToken.None);
         if (indexed > 0)

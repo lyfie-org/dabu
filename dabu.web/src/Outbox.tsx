@@ -70,10 +70,7 @@ export function OutboxProvider({ userId, children }: { userId: string; children:
     };
   }, [flush]);
 
-  const enqueue = useCallback(
-    (change: OutboxChange) => save([...readOutbox(userId), { ...change, key: uuidv7() }]),
-    [save, userId],
-  );
+  const enqueue = useCallback((change: OutboxChange) => save([...readOutbox(userId), { ...change, key: uuidv7() }]), [save, userId]);
 
   const discard = useCallback((key: string) => save(readOutbox(userId).filter((item) => item.key !== key)), [save, userId]);
 

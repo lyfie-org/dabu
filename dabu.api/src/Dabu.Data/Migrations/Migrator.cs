@@ -24,6 +24,12 @@ public sealed class Migrator(SqliteDatabase database, DataDirectory directory, T
             """);
 
         var applied = connection.Query<int>("select version from schema_migration").ToHashSet();
+        var newestKnown = migrations.Count == 0 ? 0 : migrations.Max(migration => migration.Version);
+        if (applied.Count > 0 && applied.Max() > newestKnown)
+        {
+            throw new DatabaseTooNewException(applied.Max(), newestKnown);
+        }
+
         var pending = migrations.Where(migration => !applied.Contains(migration.Version)).OrderBy(migration => migration.Version).ToList();
         if (pending.Count == 0)
         {

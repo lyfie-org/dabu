@@ -1,6 +1,7 @@
 using Dabu.Core.Audit;
 using Dabu.Core.Jobs;
 using Dabu.Core.Ledger;
+using Dabu.Core.Money;
 using Dabu.Core.Security;
 using Dabu.Core.Settings;
 using Dabu.Core.Updates;
@@ -9,6 +10,7 @@ using Dabu.Data.Audit;
 using Dabu.Data.Jobs;
 using Dabu.Data.Ledger;
 using Dabu.Data.Migrations;
+using Dabu.Data.Money;
 using Dabu.Data.Security;
 using Dabu.Data.Settings;
 using Dabu.Data.Storage;
@@ -47,6 +49,8 @@ public static class DataServiceCollectionExtensions
         services.AddSingleton<IAccountStore, SqliteAccountStore>();
         services.AddSingleton<ICategoryStore, SqliteCategoryStore>();
         services.AddSingleton<IEntryStore, SqliteEntryStore>();
+        services.AddSingleton<IRateStore, SqliteRateStore>();
+        services.AddSingleton<IHoldingStore, SqliteHoldingStore>();
 
         services.AddSingleton<SqliteXmlRepository>();
         services.AddDataProtection().SetApplicationName("dabu");

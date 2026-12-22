@@ -68,7 +68,12 @@ export function PasskeyPanel({ overview, onChanged }: PasskeyPanelProps) {
         />
       )}
       {step.kind === 'add' && (
-        <PasswordPrompt actionLabel="Add passkey" busyLabel="Waiting for your device" onConfirm={add} onCancel={() => setStep({ kind: 'idle' })}>
+        <PasswordPrompt
+          actionLabel="Add passkey"
+          busyLabel="Waiting for your device"
+          onConfirm={add}
+          onCancel={() => setStep({ kind: 'idle' })}
+        >
           <Field label="Name for this passkey" name="name" defaultValue={deviceName(navigator.userAgent)} required maxLength={64} />
         </PasswordPrompt>
       )}

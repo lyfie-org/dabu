@@ -70,7 +70,13 @@ export function CategoriesScreen() {
       )}
       <ul className="category-list">
         {tree.map((category) => (
-          <CategoryRow key={category.id} category={category} tree={tree} onChange={(name, parentId) => run(() => api.changeCategory(category.id, name, parentId))} onRemove={() => remove(category)} />
+          <CategoryRow
+            key={category.id}
+            category={category}
+            tree={tree}
+            onChange={(name, parentId) => run(() => api.changeCategory(category.id, name, parentId))}
+            onRemove={() => remove(category)}
+          />
         ))}
       </ul>
       {tree.length === 0 && <p className="lead">No categories yet. Add groups like Food or Home, then smaller ones inside them.</p>}
@@ -79,11 +85,25 @@ export function CategoriesScreen() {
   );
 }
 
-function ParentSelect({ name, tree, value, exclude, onChange }: { name?: string; tree: CategoryNode[]; value?: string; exclude?: string; onChange?: (value: string) => void }) {
+function ParentSelect({
+  name,
+  tree,
+  value,
+  exclude,
+  onChange,
+}: {
+  name?: string;
+  tree: CategoryNode[];
+  value?: string;
+  exclude?: string;
+  onChange?: (value: string) => void;
+}) {
   const excluded = new Set<string>();
   if (exclude) {
     const excludedPath = tree.find((category) => category.id === exclude)?.path ?? '';
-    tree.filter((category) => category.path === excludedPath || category.path.startsWith(`${excludedPath} › `)).forEach((category) => excluded.add(category.id));
+    tree
+      .filter((category) => category.path === excludedPath || category.path.startsWith(`${excludedPath} › `))
+      .forEach((category) => excluded.add(category.id));
   }
 
   return (
@@ -116,8 +136,19 @@ function CategoryRow({
 
   return (
     <li style={{ paddingInlineStart: `${category.depth * 24}px` }}>
-      <input aria-label={`Name of ${category.path}`} value={name} maxLength={64} onChange={(event) => setName(event.target.value)} onBlur={() => name !== category.name && onChange(name, category.parentId)} />
-      <ParentSelect tree={tree} value={category.parentId ?? ''} exclude={category.id} onChange={(parentId) => onChange(name, parentId || null)} />
+      <input
+        aria-label={`Name of ${category.path}`}
+        value={name}
+        maxLength={64}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={() => name !== category.name && onChange(name, category.parentId)}
+      />
+      <ParentSelect
+        tree={tree}
+        value={category.parentId ?? ''}
+        exclude={category.id}
+        onChange={(parentId) => onChange(name, parentId || null)}
+      />
       <button className="button button-quiet" type="button" onClick={onRemove}>
         Remove
       </button>

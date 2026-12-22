@@ -50,6 +50,9 @@ export function AppShell({ theme, onToggleTheme, onSignOut, banner, children }: 
           <NavLink to="/categories" className="button button-quiet">
             Categories
           </NavLink>
+          <NavLink to="/rates" className="button button-quiet">
+            Rates
+          </NavLink>
           <NavLink to="/settings" className="button button-quiet">
             Settings
           </NavLink>

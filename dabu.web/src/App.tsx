@@ -8,6 +8,7 @@ import { AccountsScreen } from './screens/AccountsScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LedgerScreen } from './screens/ledger/LedgerScreen';
+import { RatesScreen } from './screens/RatesScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { SignInScreen } from './screens/SignInScreen';
@@ -76,13 +77,14 @@ export function App() {
           <OutboxProvider userId={view.user.id}>
             <AppShell theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut} banner={<SyncBanner />}>
               <Routes>
-              <Route path="/" element={<HomeScreen />} />
-              <Route path="/accounts" element={<AccountsScreen />} />
-              <Route path="/accounts/:id" element={<LedgerScreen />} />
-              <Route path="/categories" element={<CategoriesScreen />} />
-              <Route path="/search" element={<SearchScreen />} />
-              <Route path="/settings" element={<SettingsScreen />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="/" element={<HomeScreen />} />
+                <Route path="/accounts" element={<AccountsScreen />} />
+                <Route path="/accounts/:id" element={<LedgerScreen />} />
+                <Route path="/categories" element={<CategoriesScreen />} />
+                <Route path="/search" element={<SearchScreen />} />
+                <Route path="/rates" element={<RatesScreen />} />
+                <Route path="/settings" element={<SettingsScreen />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </AppShell>
           </OutboxProvider>

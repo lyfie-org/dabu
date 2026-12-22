@@ -25,7 +25,12 @@ const context: DraftContext = {
 
 describe('entry drafts', () => {
   it('turns a simple expense into a balanced pair of lines', () => {
-    const draft = { ...emptyDraft('2026-12-18'), payee: 'Corner shop', total: '450', parts: [{ target: categoryTarget('food'), amount: '', arrivesAs: '' }] };
+    const draft = {
+      ...emptyDraft('2026-12-18'),
+      payee: 'Corner shop',
+      total: '450',
+      parts: [{ target: categoryTarget('food'), amount: '', arrivesAs: '' }],
+    };
 
     const built = toRequest(draft, 'entry-1', context);
 
@@ -69,7 +74,12 @@ describe('entry drafts', () => {
   });
 
   it('asks for the arrived amount on a transfer into another currency', () => {
-    const draft = { ...emptyDraft('2026-12-18'), direction: 'in' as const, total: '8312.40', parts: [{ target: accountTarget('dollars'), amount: '', arrivesAs: '' }] };
+    const draft = {
+      ...emptyDraft('2026-12-18'),
+      direction: 'in' as const,
+      total: '8312.40',
+      parts: [{ target: accountTarget('dollars'), amount: '', arrivesAs: '' }],
+    };
 
     expect(toRequest(draft, 'fx', context)).toEqual({ error: 'Enter how much arrived in Dollars, in USD.' });
     const built = toRequest({ ...draft, parts: [{ ...draft.parts[0], arrivesAs: '100' }] }, 'fx', context);
@@ -109,9 +119,11 @@ describe('entry drafts', () => {
       ],
     });
     expect(toRequest(draft as Draft, 'split', context)).toEqual({
-      request: expect.objectContaining({ lines: entry.lines.map(({ accountId, categoryId, amount, currency }) =>
-        accountId ? { accountId, amount } : categoryId ? { categoryId, amount, currency } : { amount, currency },
-      ) }),
+      request: expect.objectContaining({
+        lines: entry.lines.map(({ accountId, categoryId, amount, currency }) =>
+          accountId ? { accountId, amount } : categoryId ? { categoryId, amount, currency } : { amount, currency },
+        ),
+      }),
     });
   });
 

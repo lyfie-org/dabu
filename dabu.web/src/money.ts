@@ -40,3 +40,7 @@ export function formatAmount(amount: string, currency: string, locale?: string, 
     amount as Intl.StringNumericLiteral,
   );
 }
+
+export function formatRate(rate: string, locale?: string) {
+  return new Intl.NumberFormat(locale, { maximumSignificantDigits: 6 }).format(rate as Intl.StringNumericLiteral);
+}

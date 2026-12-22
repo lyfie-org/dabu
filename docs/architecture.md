@@ -17,6 +17,7 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 
 - SQLite in WAL mode with `synchronous=FULL`, foreign keys on and STRICT tables.
 - Migrations are numbered SQL files. Before upgrading an existing database, Dabu saves a copy to `/data/snapshots`. All pending migrations run in one transaction, and if any fails, nothing changes and the server refuses to start, naming the copy.
+- Dabu refuses to start on a database that a newer version has already upgraded, so going back to an older image cannot run old code on a newer schema. Restore the snapshot taken before that upgrade, or run the newer version again.
 - Dabu refuses to start on a network filesystem unless `DABU_ALLOW_NETWORK_FS=true`.
 - Ids are UUIDv7, stored as 16 bytes in big-endian order so they sort by creation time. Timestamps are UTC milliseconds.
 - Money is stored as whole minor units in 64-bit integers at the currency's ISO 4217 exponent (0 for JPY, 2 for INR, 3 for KWD), with the currency on every amount. The API sends and receives amounts as decimal strings such as `"1234.50"`, never as floating-point numbers.
@@ -36,6 +37,14 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 ```bash
 dotnet run --project dabu.api/bench/Dabu.Bench -c Release -- /tmp/dabu-bench 1000000
 ```
+
+## Exchange rates and net worth
+
+- Rates are stored per day as fixed-point numbers with ten decimal places, marked as fetched or entered by hand. A daily job downloads the latest reference rates (`DABU_RATES_URL`, Frankfurter by default).
+- A conversion uses the most recent rate on or before the date: a direct rate, its inverse, or a cross rate through the rate source's base currency, dated by its older leg. On the same day, a rate entered by hand wins over a fetched one.
+- When no rate exists, the amount is shown as "rate unavailable" and left out of totals. A missing rate is never treated as 1.
+- Holdings record units and a price per unit, both with eight decimal places, and add their value to their account.
+- Net worth adds every open account's balance and holdings in its own currency, converts each to the chosen currency, and splits the result into what you have and what you owe.
 
 ## Search
 

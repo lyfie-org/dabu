@@ -37,7 +37,15 @@ export function accountTarget(id: string) {
 }
 
 export function emptyDraft(bookedOn: string): Draft {
-  return { bookedOn, payee: '', memo: '', tags: '', direction: 'out', total: '', parts: [{ target: uncategorized, amount: '', arrivesAs: '' }] };
+  return {
+    bookedOn,
+    payee: '',
+    memo: '',
+    tags: '',
+    direction: 'out',
+    total: '',
+    parts: [{ target: uncategorized, amount: '', arrivesAs: '' }],
+  };
 }
 
 export function targetAccount(part: Part, context: DraftContext): Account | undefined {
@@ -85,7 +93,11 @@ export function toRequest(draft: Draft, id: string, context: DraftContext): { re
     } else if (target) {
       lines.push({ accountId: target.id, amount: fromMinor(-sign * shareMinor, exponent) });
     } else if (part.target.startsWith('category:')) {
-      lines.push({ categoryId: part.target.slice('category:'.length), amount: fromMinor(-sign * shareMinor, exponent), currency: account.currency });
+      lines.push({
+        categoryId: part.target.slice('category:'.length),
+        amount: fromMinor(-sign * shareMinor, exponent),
+        currency: account.currency,
+      });
     } else {
       lines.push({ amount: fromMinor(-sign * shareMinor, exponent), currency: account.currency });
     }
