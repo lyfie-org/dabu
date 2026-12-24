@@ -12,8 +12,10 @@ import { isNetworkFailure } from '../../outbox';
 import { useOutbox } from '../../Outbox';
 import { formatAmount, fromMinor, toMinor } from '../../money';
 import { AccountDetails } from './AccountDetails';
+import { AccountSourcesPanel } from './AccountSourcesPanel';
 import { emptyDraft, fromEntry, toRequest, type Draft, type DraftContext } from './entryDraft';
 import { EntryForm } from './EntryForm';
+import { EntrySources } from './EntrySources';
 import { HoldingsPanel } from './HoldingsPanel';
 import { amountOn, describeEntry, entryFromRequest, isOpeningBalance, toLineRequests } from './entryText';
 import { isFiltered, LedgerFilters, noFilter } from './LedgerFilters';
@@ -286,6 +288,8 @@ function Ledger({ account }: { account: Account }) {
         />
       )}
 
+      {editing?.entry && <EntrySources key={`sources-${editing.entry.id}`} entryId={editing.entry.id} />}
+
       <LedgerFilters filter={filter} categories={categories} onChange={setFilter} />
 
       <table className="ledger-table">
@@ -351,6 +355,8 @@ function Ledger({ account }: { account: Account }) {
       )}
 
       {account.kind === 'investment' && <HoldingsPanel account={account} />}
+
+      <AccountSourcesPanel account={account} />
 
       <AccountDetails account={account} />
 

@@ -1,5 +1,6 @@
-import { useRef, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useAppData } from '../AppData';
 import { useShortcuts } from '../hooks/useShortcuts';
 import type { Theme } from '../useTheme';
 import { Wordmark } from './Wordmark';
@@ -16,6 +17,10 @@ export function AppShell({ theme, onToggleTheme, onSignOut, banner, children }: 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const searchBox = useRef<HTMLInputElement>(null);
+  const { waiting, reloadWaiting } = useAppData();
+  const { key } = useLocation();
+
+  useEffect(reloadWaiting, [key, reloadWaiting]);
 
   useShortcuts({ '/': () => searchBox.current?.focus() });
 
@@ -46,6 +51,12 @@ export function AppShell({ theme, onToggleTheme, onSignOut, banner, children }: 
         <nav className="top-bar-actions">
           <NavLink to="/accounts" className="button button-quiet">
             Accounts
+          </NavLink>
+          <NavLink to="/import" className="button button-quiet">
+            Import
+          </NavLink>
+          <NavLink to="/review" className="button button-quiet">
+            Review{waiting > 0 && <span className="count">{waiting}</span>}
           </NavLink>
           <NavLink to="/categories" className="button button-quiet">
             Categories

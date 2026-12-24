@@ -189,6 +189,119 @@ export type HoldingRequest = {
   pricedOn: string;
 };
 
+export type DateOrder = 'DayMonthYear' | 'MonthDayYear' | 'YearMonthDay';
+
+export type ColumnMapping = {
+  headerRows: number;
+  dateColumn: number;
+  dateOrder: DateOrder;
+  amountColumn: number | null;
+  debitColumn: number | null;
+  creditColumn: number | null;
+  negateAmounts: boolean;
+  decimalComma: boolean;
+  payeeColumn: number;
+  memoColumn: number | null;
+  referenceColumn: number | null;
+};
+
+export type UploadedFile = {
+  sha256: string;
+  name: string;
+  format: 'csv' | 'xlsx';
+  rowCount: number;
+  columnCount: number;
+  rows: string[][];
+  guess: ColumnMapping | null;
+};
+
+export type ImportBatch = {
+  id: string;
+  accountId: string;
+  fileName: string;
+  sha256: string;
+  createdAt: string;
+  profileName: string | null;
+  mapping: ColumnMapping;
+  header: string[];
+  read: number;
+  added: number;
+  duplicates: number;
+  unreadable: number;
+  pending: number;
+};
+
+export type ImportDetail = {
+  batch: ImportBatch;
+  problems: { lineNumber: number; cells: string[]; problem: string }[];
+};
+
+export type ImportProfile = {
+  id: string;
+  name: string;
+  mapping: ColumnMapping;
+};
+
+export type ReviewRow = {
+  id: string;
+  batchId: string;
+  accountId: string;
+  fileName: string;
+  lineNumber: number;
+  bookedOn: string;
+  amount: Amount;
+  payee: string | null;
+  memo: string | null;
+  reference: string | null;
+  transfers: { rowId: string; accountId: string; bookedOn: string; amount: Amount; payee: string | null }[];
+  matches: { entryId: string; bookedOn: string; payee: string | null }[];
+};
+
+export type ReviewPage = {
+  waiting: number;
+  rows: ReviewRow[];
+};
+
+export type AcceptRequest = {
+  entryId: string;
+  payee: string | null;
+  categoryId: string | null;
+  split: { categoryId: string | null; amount: string }[] | null;
+};
+
+export type TransferRequest = {
+  entryId: string;
+  payee: string | null;
+  otherRowId?: string;
+  accountId?: string;
+};
+
+export type EntrySource = {
+  rowId: string;
+  batchId: string;
+  accountId: string;
+  fileName: string;
+  sha256: string;
+  parser: string;
+  importedAt: string;
+  lineNumber: number;
+  header: string[];
+  cells: string[];
+  status: 'accepted' | 'linked';
+};
+
+export type AccountSources = {
+  imported: number;
+  byHand: number;
+  batches: ImportBatch[];
+};
+
+export type Revision = {
+  revision: number;
+  change: 'updated' | 'deleted';
+  recordedAt: string;
+};
+
 export type HouseholdPerson = {
   id: string;
   displayName: string;
@@ -351,6 +464,34 @@ export const api = {
   removeHolding: (accountId: string, id: string) => send<undefined>('DELETE', `/api/v1/accounts/${accountId}/holdings/${id}`),
   search: (text: string, before: string | null) =>
     send<SearchResults>('GET', `/api/v1/search?q=${encodeURIComponent(text)}${before ? `&before=${before}` : ''}`),
+  uploadFile: async (file: File) => {
+    const response = await fetch(`/api/v1/files?name=${encodeURIComponent(file.name)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file,
+    });
+    if (!response.ok) {
+      throw new ApiError(response.status, await describeFailure(response));
+    }
+    return (await response.json()) as UploadedFile;
+  },
+  imports: (accountId: string | null) => send<ImportBatch[]>('GET', `/api/v1/imports${accountId ? `?accountId=${accountId}` : ''}`),
+  createImport: (request: { id: string; accountId: string; sha256: string; mapping: ColumnMapping; profileId: string | null }) =>
+    send<ImportBatch>('POST', '/api/v1/imports', request),
+  importDetail: (id: string) => send<ImportDetail>('GET', `/api/v1/imports/${id}`),
+  discardImport: (id: string) => send<undefined>('DELETE', `/api/v1/imports/${id}`),
+  importProfiles: () => send<ImportProfile[]>('GET', '/api/v1/import-profiles'),
+  saveImportProfile: (profile: ImportProfile) =>
+    send<ImportProfile>('PUT', `/api/v1/import-profiles/${profile.id}`, { name: profile.name, mapping: profile.mapping }),
+  review: (limit?: number) => send<ReviewPage>('GET', `/api/v1/review${limit ? `?limit=${limit}` : ''}`),
+  acceptRow: (rowId: string, request: AcceptRequest) => send<Entry>('POST', `/api/v1/review/${rowId}/accept`, request),
+  transferRow: (rowId: string, request: TransferRequest) => send<Entry>('POST', `/api/v1/review/${rowId}/transfer`, request),
+  linkRow: (rowId: string, entryId: string) => send<undefined>('POST', `/api/v1/review/${rowId}/link`, { entryId }),
+  skipRow: (rowId: string) => send<undefined>('POST', `/api/v1/review/${rowId}/skip`),
+  restoreRow: (rowId: string) => send<undefined>('POST', `/api/v1/review/${rowId}/restore`),
+  entrySources: (entryId: string) => send<EntrySource[]>('GET', `/api/v1/entries/${entryId}/sources`),
+  entryRevisions: (entryId: string) => send<Revision[]>('GET', `/api/v1/entries/${entryId}/revisions`),
+  accountSources: (accountId: string) => send<AccountSources>('GET', `/api/v1/accounts/${accountId}/sources`),
   createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),
   changeEntry: (entry: EntryRequest, revision: number) => sendWithRevision<Entry>('PUT', `/api/v1/entries/${entry.id}`, revision, entry),
   deleteEntry: (id: string, revision: number) => sendWithRevision<undefined>('DELETE', `/api/v1/entries/${id}`, revision),

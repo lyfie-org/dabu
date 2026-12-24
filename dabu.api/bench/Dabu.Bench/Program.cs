@@ -1,7 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using Dabu.Core.Audit;
+using Dabu.Core.Imports;
 using Dabu.Core.Ledger;
+using Dabu.Core.Money;
 using Dabu.Core.Users;
 using Dabu.Data;
 using Dabu.Data.Migrations;
@@ -54,6 +59,22 @@ var results = new List<Measurement>
     await Measure.WritesAsync("Create one entry", 10, 200, index => entries.CreateAsync(
         Seed.Expense(seed, index), seed.Actor, CancellationToken.None)),
 };
+
+var imports = services.GetRequiredService<IImportStore>();
+var statement = Seed.Statement(10_000);
+results.Add(await Measure.OnceAsync("Import 10,000 statement rows", 3000, () => Seed.ImportAsync(imports, seed, statement)));
+results.Add(await Measure.OnceAsync("Import the same 10,000 rows again", 3000, () => Seed.ImportAsync(imports, seed, statement)));
+results.Add(await Measure.ReadAsync("Review set of 25 with matches", directory, 150, 30, async () =>
+{
+    var pending = await imports.PendingAsync(seed.HouseholdId, seed.AccountIds, 25, CancellationToken.None);
+    foreach (var row in pending.Rows)
+    {
+        await imports.TransferCandidatesAsync(row, seed.AccountIds, CancellationToken.None);
+        await imports.LedgerMatchesAsync(row, CancellationToken.None);
+    }
+
+    return pending.Waiting;
+}));
 
 Console.WriteLine();
 Console.WriteLine($"{"Measurement",-40} {"Cold ms",9} {"Warm ms",9} {"Budget ms",16}  Result");
@@ -153,6 +174,39 @@ internal static class Seed
         analyze.ExecuteNonQuery();
     }
 
+    public static byte[] Statement(int rows)
+    {
+        var random = new Random(11);
+        var text = new StringBuilder("Txn Date,Narration,Ref No,Withdrawal,Deposit,Balance\n");
+        for (var index = 0; index < rows; index++)
+        {
+            var day = new DateOnly(2026, 1, 1).AddDays(index * 365 / rows);
+            var payee = Payees[random.Next(Payees.Length)];
+            var amount = $"{random.Next(1, 50_000)}.{random.Next(100):D2}";
+            text.Append(CultureInfo.InvariantCulture, $"{day:dd/MM/yyyy},UPI/{payee}/{random.Next(1_000_000)},,");
+            text.Append(payee == "Salary" ? $",{amount}" : $"{amount},").Append(",0.00\n");
+        }
+
+        return Encoding.UTF8.GetBytes(text.ToString());
+    }
+
+    public static async Task<ImportWriteOutcome> ImportAsync(IImportStore imports, SeedData seed, byte[] content)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var sha256 = Convert.ToHexStringLower(SHA256.HashData(content));
+        await imports.SaveFileAsync(new EvidenceFile(seed.HouseholdId, sha256, "statement.csv", TableFormat.Csv, content.Length, seed.UserId, now), content, CancellationToken.None);
+        var table = StatementTable.Read(content);
+        var mapping = MappingGuess.From(table.Rows)!;
+        var lines = MappedStatement.Read(table.Rows, mapping, Currencies.Find("INR"));
+        var fingerprints = Fingerprints.Of(lines);
+        var batch = new ImportBatch(Guid.CreateVersion7(now), seed.HouseholdId, seed.AccountIds[0], sha256, "statement.csv", MappedStatement.Parser,
+            mapping, table.Rows[0], null, seed.UserId, now, lines.Count, 0, 0, 0, 0);
+        var rows = lines.Select((line, index) => new ImportRow(Guid.CreateVersion7(now), batch.Id, seed.HouseholdId, seed.AccountIds[0], line.LineNumber,
+            line.Cells, fingerprints[index], line.BookedOn, line.MinorUnits, "INR", line.Payee, line.Memo, line.Reference,
+            line.Problem is null ? ImportRowStatus.Pending : ImportRowStatus.Unreadable, line.Problem, null)).ToList();
+        return await imports.CreateBatchAsync(batch, rows, seed.Actor, CancellationToken.None);
+    }
+
     public static Entry Expense(SeedData seed, int index)
     {
         var now = DateTimeOffset.UtcNow;
@@ -226,6 +280,9 @@ internal static partial class Measure
 
         return new Measurement(name, cold, warm.Order().ElementAt(WarmRuns / 2), coldBudget, warmBudget, "warm");
     }
+
+    public static async Task<Measurement> OnceAsync<T>(string name, double budget, Func<Task<T>> work) =>
+        new(name, null, await TimeAsync(work), null, budget, "once");
 
     public static async Task<Measurement> WritesAsync(string name, double budget, int count, Func<int, Task<EntryWriteOutcome>> write)
     {

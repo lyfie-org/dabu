@@ -144,6 +144,22 @@ code=$(status_of -H 'Content-Type: application/json' \
 [[ $(json "$base/api/v1/accounts") == *'"amount":"879.50","currency":"INR"'* ]] || fail "balance after the expense"
 pass
 
+step "Importing a statement again adds nothing"
+statement=$'Date,Narration,Amount\n01/12/2026,Grocer,-450.00\n02/12/2026,Salary,90000.00\n'
+import_statement() {
+    local upload sha guess
+    upload=$(json -H 'Content-Type: application/octet-stream' --data-binary "$statement" "$base/api/v1/files?name=smoke.csv")
+    sha=$(grep -o '"sha256":"[0-9a-f]*"' <<<"$upload" | cut -d'"' -f4)
+    guess=$(grep -o '"guess":{[^}]*}' <<<"$upload" | cut -d: -f2-)
+    json -H 'Content-Type: application/json' \
+        -d "{\"id\":\"$(cat /proc/sys/kernel/random/uuid)\",\"accountId\":\"$account\",\"sha256\":\"$sha\",\"mapping\":$guess}" \
+        "$base/api/v1/imports"
+}
+[[ $(import_statement) == *'"added":2,"duplicates":0'* ]] || fail "first import"
+[[ $(import_statement) == *'"added":0,"duplicates":2'* ]] || fail "second import"
+[[ $(json "$base/api/v1/review") == '{"waiting":2,'* ]] || fail "review queue"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass
@@ -151,6 +167,8 @@ pass
 step "Data files belong to PUID:PGID ($PUID:$PGID)"
 owner=$("${compose[@]}" exec -T dabu stat -c %u:%g /data/dabu.db)
 [[ $owner == "$PUID:$PGID" ]] || fail "dabu.db is owned by $owner"
+blob_owners=$("${compose[@]}" exec -T dabu find /data/blobs -type f -exec stat -c %u:%g {} + | sort -u)
+[[ $blob_owners == "$PUID:$PGID" ]] || fail "stored statements are owned by $blob_owners"
 pass
 
 step "The server process does not run as root"

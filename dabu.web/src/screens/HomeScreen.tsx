@@ -9,15 +9,26 @@ export function HomeScreen() {
   const { user, accounts, settings, locale } = useAppData();
   const [currency, setCurrency] = useState<string | null>(null);
   const [worth, setWorth] = useState<NetWorth>();
+  const [failure, setFailure] = useState<string>();
+  const hasOpenAccounts = accounts.some((account) => !account.closed);
   const currencies = [
     ...new Set([settings.baseCurrency, ...accounts.map((account) => account.currency)].filter((code): code is string => !!code)),
   ];
 
   useEffect(() => {
-    api.netWorth(currency).then(setWorth);
-  }, [currency, accounts]);
+    if (!hasOpenAccounts) {
+      return;
+    }
+    api
+      .netWorth(currency)
+      .then((loaded) => {
+        setWorth(loaded);
+        setFailure(undefined);
+      })
+      .catch((problem: unknown) => setFailure(problem instanceof Error ? problem.message : String(problem)));
+  }, [currency, accounts, hasOpenAccounts]);
 
-  if (accounts.filter((account) => !account.closed).length === 0) {
+  if (!hasOpenAccounts) {
     return (
       <>
         <h1>Hello, {user.displayName}</h1>
@@ -29,7 +40,11 @@ export function HomeScreen() {
   }
 
   if (!worth) {
-    return null;
+    return failure ? (
+      <p className="error" role="alert">
+        Net worth could not load: {failure}
+      </p>
+    ) : null;
   }
 
   return (

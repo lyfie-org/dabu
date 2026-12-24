@@ -13,6 +13,8 @@ type AppData = {
   reloadAccounts: () => Promise<void>;
   reloadCategories: () => Promise<void>;
   reloadSettings: () => Promise<void>;
+  waiting: number;
+  reloadWaiting: () => void;
 };
 
 const AppDataContext = createContext<AppData | null>(null);
@@ -25,12 +27,16 @@ export function useAppData(): AppData {
   return data;
 }
 
-type Loaded = Omit<AppData, 'user' | 'locale' | 'exponentOf' | 'reloadAccounts' | 'reloadCategories' | 'reloadSettings'>;
+type Loaded = Omit<
+  AppData,
+  'user' | 'locale' | 'exponentOf' | 'reloadAccounts' | 'reloadCategories' | 'reloadSettings' | 'waiting' | 'reloadWaiting'
+>;
 
 export function AppDataProvider({ user, children }: { user: CurrentUser; children: ReactNode }) {
   const [loaded, setLoaded] = useState<Loaded>();
   const [failure, setFailure] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+  const [waiting, setWaiting] = useState(0);
 
   useEffect(() => {
     Promise.all([api.settings(), api.currencies(), api.accounts(), api.categories(), api.household()])
@@ -54,6 +60,13 @@ export function AppDataProvider({ user, children }: { user: CurrentUser; childre
   const reloadSettings = useCallback(async () => {
     const settings = await api.settings();
     setLoaded((current) => current && { ...current, settings });
+  }, []);
+
+  const reloadWaiting = useCallback(() => {
+    api
+      .review(1)
+      .then((page) => setWaiting(page.waiting))
+      .catch(() => setWaiting(0));
   }, []);
 
   if (failure) {
@@ -82,6 +95,8 @@ export function AppDataProvider({ user, children }: { user: CurrentUser; childre
     reloadAccounts,
     reloadCategories,
     reloadSettings,
+    waiting,
+    reloadWaiting,
   };
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

@@ -38,6 +38,14 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 dotnet run --project dabu.api/bench/Dabu.Bench -c Release -- /tmp/dabu-bench 1000000
 ```
 
+## Imports and evidence
+
+- An uploaded statement is stored as it arrived, named by its SHA-256 hash under `/data/blobs`, and never changed. CSV (any common delimiter, UTF-8 or Latin-1) and Excel `.xlsx` are read into a table; the person maps its columns, and can save the mapping as a profile for that bank.
+- Each import is a batch. Every row keeps its original cells, its line number, the mapping and the parser version that read it. Rows that cannot be read are kept with the reason and never reach the ledger.
+- Every row gets a fingerprint per account: the bank's reference when the statement has one, otherwise a hash of date, amount and description, numbered when identical rows repeat in one file. A fingerprint is never imported twice, so importing the same or an overlapping statement adds only new rows. Rows that were accepted and later deleted, or skipped, keep their fingerprint, so they do not come back.
+- New rows wait in the review queue, shown in sets of up to 25. Accepting a row creates an entry; a row can also be split across categories, paired with the matching row from another account's statement as one transfer (across currencies too, keeping both amounts), or matched to an entry already in the ledger. Any decision can be undone while the entry is unchanged.
+- Each entry shows where it came from: the file, the line, the original cells, the parser and how often it was changed since. Each account shows how much of its history came from statements and how much was entered by hand.
+
 ## Exchange rates and net worth
 
 - Rates are stored per day as fixed-point numbers with ten decimal places, marked as fetched or entered by hand. A daily job downloads the latest reference rates (`DABU_RATES_URL`, Frankfurter by default).

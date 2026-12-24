@@ -1,0 +1,206 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { api, type Account, type ImportDetail, type ImportProfile, type UploadedFile } from '../../api';
+import { useAppData } from '../../AppData';
+import { MappingForm } from './MappingForm';
+import { blankMapping, fitsColumns, type MappingDraft } from './columnRoles';
+
+type Stage = { step: 'choose' } | { step: 'map'; file: UploadedFile; account: Account; initial: MappingDraft; profiles: ImportProfile[] };
+
+async function startingMapping(accountId: string, file: UploadedFile): Promise<MappingDraft> {
+  const previous = (await api.imports(accountId)).find((batch) => fitsColumns(batch.mapping, file.columnCount));
+  return previous?.mapping ?? file.guess ?? blankMapping();
+}
+
+export function ImportScreen() {
+  const [searchParams] = useSearchParams();
+  const batchId = searchParams.get('batch');
+  return batchId ? <ImportResult key={batchId} batchId={batchId} /> : <ImportFlow />;
+}
+
+function ImportFlow() {
+  const { accounts } = useAppData();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openAccounts = accounts.filter((account) => !account.closed);
+  const [accountId, setAccountId] = useState(searchParams.get('account') ?? openAccounts[0]?.id ?? '');
+  const [stage, setStage] = useState<Stage>({ step: 'choose' });
+  const [error, setError] = useState<string | undefined>((location.state as { notice?: string } | null)?.notice);
+  const [busy, setBusy] = useState(false);
+
+  async function read(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const file = new FormData(event.currentTarget).get('file');
+    const account = openAccounts.find((candidate) => candidate.id === accountId);
+    if (!account) {
+      setError('Choose the account the statement belongs to.');
+      return;
+    }
+    if (!(file instanceof File) || file.size === 0) {
+      setError('Choose a statement file.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const uploaded = await api.uploadFile(file);
+      const [initial, profiles] = await Promise.all([startingMapping(account.id, uploaded), api.importProfiles()]);
+      setError(undefined);
+      setStage({ step: 'map', file: uploaded, account, initial, profiles });
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (openAccounts.length === 0) {
+    return (
+      <>
+        <h1>Import a statement</h1>
+        <p className="lead">
+          Add an <Link to="/accounts">account</Link> first, then import its statement.
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1>Import a statement</h1>
+      {stage.step === 'choose' && (
+        <form className="settings-section form settings-form" onSubmit={read} aria-label="Choose a statement">
+          <p className="lead">
+            Download the statement from your bank as CSV or Excel. Dabu keeps the original file, so you can always see where an entry came
+            from.
+          </p>
+          <label className="entry-field">
+            <span>Account</span>
+            <select value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+              {openAccounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="entry-field">
+            <span>Statement file</span>
+            <input
+              name="file"
+              type="file"
+              accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            />
+          </label>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="form-actions">
+            <button className="button button-primary" type="submit" disabled={busy}>
+              {busy ? 'Reading…' : 'Read file'}
+            </button>
+          </div>
+        </form>
+      )}
+      {stage.step === 'map' && (
+        <MappingForm
+          file={stage.file}
+          account={stage.account}
+          initial={stage.initial}
+          profiles={stage.profiles}
+          onImported={(batchId) => navigate(`/import?batch=${batchId}`)}
+          onBack={() => setStage({ step: 'choose' })}
+        />
+      )}
+    </>
+  );
+}
+
+function ImportResult({ batchId }: { batchId: string }) {
+  const navigate = useNavigate();
+  const [detail, setDetail] = useState<ImportDetail>();
+  const [failure, setFailure] = useState<string>();
+
+  useEffect(() => {
+    api
+      .importDetail(batchId)
+      .then(setDetail)
+      .catch((problem: unknown) => setFailure(problem instanceof Error ? problem.message : String(problem)));
+  }, [batchId]);
+
+  async function discard(fileName: string) {
+    await api.discardImport(batchId);
+    navigate('/import', { state: { notice: `Discarded the import of ${fileName}. Rows you already reviewed stay in the ledger.` } });
+  }
+
+  if (!detail) {
+    return failure ? (
+      <>
+        <h1>Import a statement</h1>
+        <p className="error" role="alert">
+          This import could not be loaded: {failure}
+        </p>
+      </>
+    ) : null;
+  }
+
+  const { batch, problems } = detail;
+  return (
+    <>
+      <h1>Import a statement</h1>
+      <section className="settings-section" aria-labelledby="import-result">
+        <h2 id="import-result">{batch.fileName}</h2>
+        <ul className="import-counts">
+          <li>
+            <strong>{batch.added}</strong> new {batch.added === 1 ? 'row is' : 'rows are'} waiting for review
+          </li>
+          <li>
+            <strong>{batch.duplicates}</strong> {batch.duplicates === 1 ? 'was' : 'were'} already imported
+          </li>
+          {batch.unreadable > 0 && (
+            <li>
+              <strong>{batch.unreadable}</strong> could not be read
+            </li>
+          )}
+        </ul>
+        {problems.length > 0 && (
+          <table className="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Line</th>
+                <th scope="col">Problem</th>
+                <th scope="col">Row in the file</th>
+              </tr>
+            </thead>
+            <tbody>
+              {problems.map((problem) => (
+                <tr key={problem.lineNumber}>
+                  <td className="numeric">{problem.lineNumber}</td>
+                  <td>{problem.problem}</td>
+                  <td className="faint">{problem.cells.filter((cell) => cell.trim()).join(' · ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <div className="form-actions">
+          {batch.pending > 0 && (
+            <Link className="button button-primary" to="/review">
+              Review {batch.pending} {batch.pending === 1 ? 'row' : 'rows'}
+            </Link>
+          )}
+          <Link className="button button-quiet" to="/import">
+            Import another file
+          </Link>
+          {batch.pending + batch.unreadable > 0 && (
+            <button className="button button-quiet" type="button" onClick={() => discard(batch.fileName)}>
+              Discard this import
+            </button>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

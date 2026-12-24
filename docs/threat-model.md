@@ -4,7 +4,7 @@ Dabu keeps a household's financial records on a server the household runs. This 
 
 ## Who can read your data
 
-- **Whoever runs the server can read everything.** The database in `/data` is not encrypted at rest. Anyone with access to the host, the Docker volume or a copy of it can read every account and transaction. Protect the machine and its backups the way you would protect your bank statements.
+- **Whoever runs the server can read everything.** The database in `/data` is not encrypted at rest, and neither are the statement files you import, which Dabu keeps unchanged in `/data/blobs`. Anyone with access to the host, the Docker volume or a copy of it can read every account, transaction and statement. Protect the machine and its backups the way you would protect your bank statements.
 - **Administrators in Dabu** add and disable people in the household. They cannot read another person's password.
 - **People in the same household** each have their own settings and sessions, and will see only their own accounts and the ones shared with them. That separation is enforced by the server, not by encryption, so it does not hold against the server's operator.
 
@@ -55,6 +55,8 @@ Any future feature that connects out will be listed here.
 
 - Dabu refuses to start when its data folder is on a network filesystem such as NFS or SMB, where SQLite can corrupt data, unless `DABU_ALLOW_NETWORK_FS=true` is set.
 - Before every database upgrade, Dabu saves a copy of the database in `/data/snapshots`. A failed upgrade changes nothing.
+- Imported statements are read on your server and never sent anywhere. A file can be downloaded again by the person who uploaded it and by anyone who can see an account it was imported into. Files uploaded but never imported are deleted after a day.
+- Statement files are treated as hostile input: uploads are limited to 20 MB, 50,000 rows and 100 columns, Excel files are read with document type definitions refused and a cap on how far each part may expand, and no formula or macro in a file is ever run.
 
 ## Reporting a vulnerability
 

@@ -1,6 +1,7 @@
 using Dabu.Api.Accounts;
 using Dabu.Api.Health;
 using Dabu.Api.Hosting;
+using Dabu.Api.Imports;
 using Dabu.Api.Jobs;
 using Dabu.Api.Ledger;
 using Dabu.Api.Rates;
@@ -83,6 +84,9 @@ app.MapSearchEndpoints();
 app.MapRateEndpoints();
 app.MapNetWorthEndpoints();
 app.MapHoldingEndpoints();
+app.MapImportEndpoints();
+app.MapReviewEndpoints();
+app.MapSourceEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

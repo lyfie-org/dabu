@@ -7,6 +7,8 @@ import { OutboxProvider, SyncBanner } from './Outbox';
 import { AccountsScreen } from './screens/AccountsScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { ImportScreen } from './screens/imports/ImportScreen';
+import { ReviewScreen } from './screens/imports/ReviewScreen';
 import { LedgerScreen } from './screens/ledger/LedgerScreen';
 import { RatesScreen } from './screens/RatesScreen';
 import { SearchScreen } from './screens/SearchScreen';
@@ -83,6 +85,8 @@ export function App() {
                 <Route path="/categories" element={<CategoriesScreen />} />
                 <Route path="/search" element={<SearchScreen />} />
                 <Route path="/rates" element={<RatesScreen />} />
+                <Route path="/import" element={<ImportScreen />} />
+                <Route path="/review" element={<ReviewScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
