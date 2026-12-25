@@ -16,9 +16,10 @@ export function RecognisedImport({ file, format, account, onImported, onChooseCo
   const [busy, setBusy] = useState(false);
   const isTable = format.file === 'table';
   const wrongCurrency = file.currency !== null && file.currency !== account.currency;
-  const header = isTable ? undefined : file.rows[0];
-  const rows = isTable ? file.rows : file.rows.slice(1);
-  const skipped = file.guess ? file.guess.headerRows : 0;
+  const headerIndex = isTable ? (file.guess?.headerRows ?? 1) - 1 : 0;
+  const header = file.rows[headerIndex] ?? [];
+  const rows = file.rows.slice(headerIndex + 1);
+  const count = isTable ? file.rowCount - headerIndex - 1 : file.rowCount;
 
   async function importFile() {
     setBusy(true);
@@ -44,9 +45,9 @@ export function RecognisedImport({ file, format, account, onImported, onChooseCo
       </h2>
       <p className="lead">
         Dabu recognised this as <strong>{format.name}</strong>
-        {file.currency ? ` in ${file.currency}` : ''}, so there are no columns to choose. {file.rowCount}{' '}
-        {isTable ? (file.rowCount === 1 ? 'row' : 'rows') : file.rowCount === 1 ? 'transaction' : 'transactions'} in the file
-        {rows.length < file.rowCount ? `; the first ${rows.length} are shown` : ''}.
+        {file.currency ? ` in ${file.currency}` : ''}, so there are no columns to choose. {count}{' '}
+        {isTable ? `${count === 1 ? 'row' : 'rows'} below the header` : `${count === 1 ? 'transaction' : 'transactions'} in the file`}
+        {rows.length < count ? `; the first ${rows.length} are shown` : ''}.
       </p>
       {wrongCurrency && (
         <p className="error" role="alert">
@@ -55,20 +56,18 @@ export function RecognisedImport({ file, format, account, onImported, onChooseCo
       )}
       <div className="mapping-preview">
         <table className="ledger-table">
-          {header && (
-            <thead>
-              <tr>
-                {header.map((cell, column) => (
-                  <th scope="col" key={column}>
-                    {cell}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-          )}
+          <thead>
+            <tr>
+              {header.map((cell, column) => (
+                <th scope="col" key={column}>
+                  {cell}
+                </th>
+              ))}
+            </tr>
+          </thead>
           <tbody>
             {rows.map((row, index) => (
-              <tr key={index} className={isTable && index < skipped ? 'skipped' : undefined}>
+              <tr key={index}>
                 {row.map((cell, column) => (
                   <td key={column}>{cell}</td>
                 ))}

@@ -47,7 +47,7 @@ export function SearchScreen() {
       )}
       {results && results.entries.length === 0 && <p className="lead">Nothing matches &ldquo;{text}&rdquo;.</p>}
       {results && results.entries.length > 0 && (
-        <table className="ledger-table">
+        <table className="ledger-table entries-table">
           <thead>
             <tr>
               <th scope="col">Date</th>

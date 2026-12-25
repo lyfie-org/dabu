@@ -292,7 +292,7 @@ function Ledger({ account }: { account: Account }) {
 
       <LedgerFilters filter={filter} categories={categories} onChange={setFilter} />
 
-      <table className="ledger-table">
+      <table className="ledger-table entries-table">
         <thead>
           <tr>
             <th scope="col">Date</th>

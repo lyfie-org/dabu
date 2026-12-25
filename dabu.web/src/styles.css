@@ -246,6 +246,7 @@ h3 {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   color: var(--muted);
 }
@@ -666,8 +667,8 @@ kbd {
 }
 
 @media (max-width: 640px) {
-  .ledger-table th:nth-child(3),
-  .ledger-table td:nth-child(3) {
+  .entries-table th:nth-child(3),
+  .entries-table td:nth-child(3) {
     display: none;
   }
 }
@@ -789,9 +790,15 @@ kbd {
 }
 
 .mapping-preview {
+  min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+
+.mapping-preview table {
+  width: max-content;
+  min-width: 100%;
 }
 
 .mapping-preview th select {
@@ -810,6 +817,7 @@ kbd {
 }
 
 .known-formats {
+  grid-column: 1 / -1;
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
