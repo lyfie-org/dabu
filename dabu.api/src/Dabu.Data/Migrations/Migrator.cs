@@ -37,6 +37,21 @@ public sealed class Migrator(SqliteDatabase database, DataDirectory directory, T
         }
 
         var snapshot = applied.Count > 0 ? TakeSnapshot(connection, pending[0].Version) : null;
+        connection.Execute("pragma foreign_keys = off");
+        try
+        {
+            ApplyInTransaction(connection, pending, snapshot);
+        }
+        finally
+        {
+            connection.Execute("pragma foreign_keys = on");
+        }
+
+        logger.LogInformation("Database is at version {Version}", pending[^1].Version);
+    }
+
+    private void ApplyInTransaction(SqliteConnection connection, List<Migration> pending, string? snapshot)
+    {
         using var transaction = connection.BeginTransaction();
         foreach (var migration in pending)
         {
@@ -54,8 +69,16 @@ public sealed class Migrator(SqliteDatabase database, DataDirectory directory, T
             }
         }
 
+        var brokenLinks = connection.Query("pragma foreign_key_check", transaction: transaction).Count();
+        if (brokenLinks > 0)
+        {
+            throw new MigrationFailedException(
+                pending[^1],
+                snapshot,
+                new InvalidDataException($"{brokenLinks} rows would point at rows that no longer exist."));
+        }
+
         transaction.Commit();
-        logger.LogInformation("Database is at version {Version}", pending[^1].Version);
     }
 
     private string TakeSnapshot(SqliteConnection connection, int nextVersion)

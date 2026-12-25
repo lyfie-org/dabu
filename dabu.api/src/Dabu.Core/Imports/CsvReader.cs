@@ -6,16 +6,9 @@ public static class CsvReader
 {
     private const int MaxSampleRows = 40;
     private static readonly char[] Delimiters = [',', ';', '\t', '|'];
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    public static IReadOnlyList<string[]> Read(ReadOnlySpan<byte> content)
+    public static IReadOnlyList<string[]> Read(string text)
     {
-        if (content.Contains((byte)0))
-        {
-            throw new UnreadableStatementException("This is not a CSV or Excel file.");
-        }
-
-        var text = Decode(content);
         var rows = Parse(text, DetectDelimiter(text), StatementTable.MaxRows + 1);
         if (rows.Count > StatementTable.MaxRows)
         {
@@ -28,23 +21,6 @@ public static class CsvReader
         }
 
         return rows;
-    }
-
-    private static string Decode(ReadOnlySpan<byte> content)
-    {
-        if (content.StartsWith(Encoding.UTF8.Preamble))
-        {
-            content = content[Encoding.UTF8.Preamble.Length..];
-        }
-
-        try
-        {
-            return StrictUtf8.GetString(content);
-        }
-        catch (DecoderFallbackException)
-        {
-            return Encoding.Latin1.GetString(content);
-        }
     }
 
     private static char DetectDelimiter(string text)

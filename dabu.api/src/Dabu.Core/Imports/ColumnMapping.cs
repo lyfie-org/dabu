@@ -11,7 +11,8 @@ public sealed record ColumnMapping(
     bool DecimalComma,
     int PayeeColumn,
     int? MemoColumn,
-    int? ReferenceColumn)
+    int? ReferenceColumn,
+    int? DirectionColumn = null)
 {
     public string? Problem(int columnCount)
     {
@@ -30,7 +31,12 @@ public sealed record ColumnMapping(
             return "Use one amount column, or separate columns for money out and money in, not both.";
         }
 
-        int?[] columns = [DateColumn, AmountColumn, DebitColumn, CreditColumn, PayeeColumn, MemoColumn, ReferenceColumn];
+        if (DirectionColumn is not null && AmountColumn is null)
+        {
+            return "A column that says Dr or Cr goes with a single amount column.";
+        }
+
+        int?[] columns = [DateColumn, AmountColumn, DebitColumn, CreditColumn, PayeeColumn, MemoColumn, ReferenceColumn, DirectionColumn];
         if (columns.Any(column => column is { } index && (index < 0 || index >= columnCount)))
         {
             return "One of the chosen columns is not in the file.";

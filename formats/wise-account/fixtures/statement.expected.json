@@ -1,0 +1,58 @@
+{
+  "format": "wise-account",
+  "parser": "wise-account/1",
+  "currency": "USD",
+  "header": [
+    "TransferWise ID",
+    "Date",
+    "Amount",
+    "Currency",
+    "Description",
+    "Payment Reference",
+    "Running Balance",
+    "Exchange From",
+    "Exchange To",
+    "Exchange Rate",
+    "Payer Name",
+    "Payee Name",
+    "Payee Account Number",
+    "Merchant",
+    "Card Last Four Digits",
+    "Card Holder Full Name",
+    "Attachment",
+    "Note",
+    "Total fees"
+  ],
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-02",
+      "amount": "-500.00",
+      "payee": "Sent money to Example Family",
+      "memo": "Monthly support",
+      "reference": "TRANSFER-1000000001",
+      "fingerprint": "ref:TRANSFER-1000000001#1",
+      "problem": null
+    },
+    {
+      "line": 3,
+      "date": "2026-04-05",
+      "amount": "-12.50",
+      "payee": "Card transaction of 12.50 USD issued by Example Diner NEW YORK",
+      "memo": null,
+      "reference": "CARD-1000000002",
+      "fingerprint": "ref:CARD-1000000002#1",
+      "problem": null
+    },
+    {
+      "line": 4,
+      "date": "2026-04-15",
+      "amount": "2000.00",
+      "payee": "Received money from Example Corp with reference INV-0042",
+      "memo": "INV-0042",
+      "reference": "TRANSFER-1000000003",
+      "fingerprint": "ref:TRANSFER-1000000003#1",
+      "problem": null
+    }
+  ]
+}

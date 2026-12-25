@@ -1,0 +1,30 @@
+!Type:Bank
+D4/ 1'26
+T2,450.00
+PExample Consulting LLC
+MInvoice 0042
+LIncome:Consulting
+^
+D4/ 3'26
+T-86.40
+PExample Hardware
+N1043
+LHome:Repairs
+^
+D04/12/2026
+T-120.00
+PExample Utility Co
+MWater and sewer
+SUtilities:Water
+$-80.00
+SUtilities:Sewer
+$-40.00
+^
+D04/31/2026
+T-15.00
+PExample Car Wash
+^
+D04/20/2026
+U-35.99
+PExample Streaming
+^

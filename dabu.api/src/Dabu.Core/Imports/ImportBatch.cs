@@ -7,7 +7,7 @@ public sealed record ImportBatch(
     string FileSha256,
     string FileName,
     string Parser,
-    ColumnMapping Mapping,
+    ColumnMapping? Mapping,
     IReadOnlyList<string> Header,
     string? ProfileName,
     Guid CreatedBy,

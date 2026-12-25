@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "wise-account",
+  "version": 1,
+  "name": "Wise account statement",
+  "institution": "Wise",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "TransferWise ID",
+      "Date",
+      "Amount",
+      "Currency",
+      "Description",
+      "Payment Reference",
+      "Running Balance",
+      "Exchange From",
+      "Exchange To",
+      "Exchange Rate",
+      "Payer Name",
+      "Payee Name",
+      "Payee Account Number",
+      "Merchant",
+      "Card Last Four Digits",
+      "Card Holder Full Name",
+      "Attachment",
+      "Note",
+      "Total fees"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Description",
+      "amount": "Amount",
+      "memo": "Payment Reference",
+      "reference": "TransferWise ID"
+    },
+    "spendingIsPositive": false
+  }
+}

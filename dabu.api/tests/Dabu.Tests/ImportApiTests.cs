@@ -332,6 +332,92 @@ public sealed class ImportApiTests : IAsyncDisposable
         Assert.Equal((new DateOnly(2026, 12, 1), "-120.50"), (row.BookedOn, row.Amount.Amount));
     }
 
+    [Fact]
+    public async Task AStatementInAKnownLayoutImportsWithoutChoosingColumns()
+    {
+        var client = await SignedInAsync();
+        var savings = await AccountAsync(client, "Kotak savings", "INR");
+        var kotak = File.ReadAllText(Path.Combine(FormatFixtures.Folder, "in-kotak-bank-account", "fixtures", "statement.csv"));
+
+        var file = await UploadAsync(client, kotak);
+        var first = await ImportFormatAsync(client, savings, file, "in-kotak-bank-account", HttpStatusCode.Created);
+        var again = await ImportFormatAsync(client, savings, await UploadAsync(client, kotak), "in-kotak-bank-account", HttpStatusCode.Created);
+        var row = (await ReviewAsync(client)).Rows[0];
+        var entry = await AcceptAsync(client, row.Id, null);
+        var source = (await client.GetFromJsonAsync<List<Source>>($"/api/v1/entries/{entry.Id}/sources", Requests.Cancellation))!.Single();
+
+        Assert.Equal(("in-kotak-bank-account", "Kotak Mahindra Bank account statement"), (file.Recognised!.Id, file.Recognised.Name));
+        Assert.Equal((5, 0), (first.Added, first.Unreadable));
+        Assert.Equal((0, 5), (again.Added, again.Duplicates));
+        Assert.Equal("in-kotak-bank-account/1", source.Parser);
+        Assert.Equal("Dr / Cr", source.Header[5]);
+    }
+
+    [Fact]
+    public async Task AnOfxStatementImportsOnlyIntoAnAccountInItsCurrency()
+    {
+        var client = await SignedInAsync();
+        var rupees = await AccountAsync(client, "Savings", "INR");
+        var dollars = await AccountAsync(client, "Checking", "USD");
+        var ofx = File.ReadAllText(Path.Combine(FormatFixtures.Folder, "ofx", "fixtures", "checking.ofx"));
+        var file = await UploadAsync(client, ofx, "checking.ofx");
+
+        var wrongCurrency = await PostImportAsync(client, new { id = Guid.CreateVersion7(), accountId = rupees, sha256 = file.Sha256, formatId = "ofx" });
+        var withColumns = await PostImportAsync(client, new { id = Guid.CreateVersion7(), accountId = dollars, sha256 = file.Sha256, mapping = MappingFor(4) });
+        var batch = await ImportFormatAsync(client, dollars, file, "ofx", HttpStatusCode.Created);
+
+        Assert.Equal(("ofx", "USD", 5), (file.Format, file.Currency, file.RowCount));
+        Assert.Contains("This statement is in USD, but Savings is kept in INR.", await wrongCurrency.Content.ReadAsStringAsync(Requests.Cancellation));
+        Assert.Contains("Columns can only be chosen for CSV and Excel files.", await withColumns.Content.ReadAsStringAsync(Requests.Cancellation));
+        Assert.Equal(5, batch.Added);
+        Assert.Equal("application/x-ofx", (await client.GetAsync($"/api/v1/files/{file.Sha256}", Requests.Cancellation)).Content.Headers.ContentType!.MediaType);
+    }
+
+    [Fact]
+    public async Task AFileIsNotImportedInAFormatItIsNotIn()
+    {
+        var client = await SignedInAsync();
+        var savings = await AccountAsync(client, "Savings", "INR");
+        var file = await UploadAsync(client, Statement);
+
+        var response = await PostImportAsync(client, new { id = Guid.CreateVersion7(), accountId = savings, sha256 = file.Sha256, formatId = "in-hdfc-bank-account" });
+
+        Assert.Null(file.Recognised);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("This file is not in that format.", await response.Content.ReadAsStringAsync(Requests.Cancellation));
+    }
+
+    [Fact]
+    public async Task AScrambledCopyKeepsTheLayoutButNotTheDetails()
+    {
+        var client = await SignedInAsync();
+        var file = await UploadAsync(client, Statement, "my-bank.csv");
+        var ofx = await UploadAsync(client, File.ReadAllText(Path.Combine(FormatFixtures.Folder, "ofx", "fixtures", "checking.ofx")), "checking.ofx");
+
+        var response = await client.GetAsync($"/api/v1/files/{file.Sha256}/scrambled", Requests.Cancellation);
+        var lines = (await response.Content.ReadAsStringAsync(Requests.Cancellation)).Split("\r\n");
+        var forOfx = await client.GetAsync($"/api/v1/files/{ofx.Sha256}/scrambled", Requests.Cancellation);
+
+        Assert.Equal("my-bank-scrambled.csv", response.Content.Headers.ContentDisposition!.FileName);
+        Assert.Equal("Txn Date,Narration,Ref No,Withdrawal,Deposit,Balance", lines[1]);
+        Assert.StartsWith("01/12/2026,UPI ", lines[2], StringComparison.Ordinal);
+        Assert.DoesNotContain("GROCER", lines[2], StringComparison.Ordinal);
+        Assert.Matches(@",\d{3}\.\d{2},,\d{4}\.\d{2}$", lines[2]);
+        Assert.Equal(HttpStatusCode.BadRequest, forOfx.StatusCode);
+    }
+
+    [Fact]
+    public async Task TheFormatsDabuReadsAreListed()
+    {
+        var client = await SignedInAsync();
+
+        var formats = (await client.GetFromJsonAsync<List<FormatView>>("/api/v1/formats", Requests.Cancellation))!;
+
+        Assert.True(formats.Count >= 15);
+        Assert.Contains(formats, format => format is { Id: "in-hdfc-bank-account", Country: "IN", File: "table" });
+        Assert.Contains(formats, format => format is { Id: "mt940", File: "mt940" });
+    }
+
     public async ValueTask DisposeAsync() => await factory.DisposeAsync();
 
     private async Task<HttpClient> SignedInAsync()
@@ -374,6 +460,27 @@ public sealed class ImportApiTests : IAsyncDisposable
         return await response.ReadAsync<Batch>();
     }
 
+    private static async Task<Batch> ImportFormatAsync(HttpClient client, Guid accountId, FileView file, string formatId, HttpStatusCode expected)
+    {
+        var response = await PostImportAsync(client, new { id = Guid.CreateVersion7(), accountId, sha256 = file.Sha256, formatId });
+        Assert.Equal(expected, response.StatusCode);
+        return await response.ReadAsync<Batch>();
+    }
+
+    private static Task<HttpResponseMessage> PostImportAsync(HttpClient client, object request) =>
+        client.PostAsJsonAsync("/api/v1/imports", request, Requests.Cancellation);
+
+    private static object MappingFor(int columns) => new
+    {
+        headerRows = 1,
+        dateColumn = 0,
+        dateOrder = "DayMonthYear",
+        amountColumn = columns - 1,
+        negateAmounts = false,
+        decimalComma = false,
+        payeeColumn = 1,
+    };
+
     private static async Task<Review> ReviewAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<Review>("/api/v1/review", Requests.Cancellation))!;
 
@@ -390,7 +497,9 @@ public sealed class ImportApiTests : IAsyncDisposable
         Assert.Equal(expected, response.StatusCode);
     }
 
-    private sealed record FileView(string Sha256, string Name, string Format, int RowCount, JsonElement? Guess);
+    private sealed record FileView(string Sha256, string Name, string Format, int RowCount, JsonElement? Guess, FormatView? Recognised, string? Currency);
+
+    private sealed record FormatView(string Id, string Name, string? Country, string File);
 
     private sealed record Batch(Guid Id, int Read, int Added, int Duplicates, int Unreadable, int Pending);
 

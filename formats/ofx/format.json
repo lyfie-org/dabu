@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "ofx",
+  "version": 1,
+  "name": "OFX or QFX (Open Financial Exchange)",
+  "file": "ofx"
+}

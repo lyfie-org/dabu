@@ -1,0 +1,65 @@
+{
+  "format": "ofx",
+  "parser": "ofx/1",
+  "currency": "USD",
+  "header": [
+    "Type",
+    "Posted",
+    "Amount",
+    "FITID",
+    "Name",
+    "Memo"
+  ],
+  "lines": [
+    {
+      "line": 39,
+      "date": "2026-04-01",
+      "amount": "3250.00",
+      "payee": "EXAMPLE CORP PAYROLL",
+      "memo": "APR 1 PAY",
+      "reference": "202604010001",
+      "fingerprint": "ref:202604010001#1",
+      "problem": null
+    },
+    {
+      "line": 47,
+      "date": "2026-04-03",
+      "amount": "-64.18",
+      "payee": "EXAMPLE GROCERY #123",
+      "memo": null,
+      "reference": "202604030002",
+      "fingerprint": "ref:202604030002#1",
+      "problem": null
+    },
+    {
+      "line": 54,
+      "date": "2026-04-10",
+      "amount": "-1450.00",
+      "payee": "CHECK 1042",
+      "memo": "APRIL RENT",
+      "reference": "202604100003",
+      "fingerprint": "ref:202604100003#1",
+      "problem": null
+    },
+    {
+      "line": 63,
+      "date": "2026-04-15",
+      "amount": "-500.00",
+      "payee": "TRANSFER TO SAVINGS",
+      "memo": null,
+      "reference": "202604150004",
+      "fingerprint": "ref:202604150004#1",
+      "problem": null
+    },
+    {
+      "line": 70,
+      "date": "2026-04-30",
+      "amount": "-4.95",
+      "payee": "MONTHLY SERVICE FEE",
+      "memo": null,
+      "reference": "202604300005",
+      "fingerprint": "ref:202604300005#1",
+      "problem": null
+    }
+  ]
+}

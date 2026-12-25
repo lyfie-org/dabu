@@ -21,6 +21,7 @@ RUN case "$TARGETARCH" in \
     esac \
  && dotnet restore dabu.api/src/Dabu.Api -r "$(cat /tmp/rid)"
 COPY dabu.api/src/ dabu.api/src/
+COPY formats/ formats/
 COPY --from=web /src/dabu.api/src/Dabu.Api/wwwroot dabu.api/src/Dabu.Api/wwwroot
 RUN dotnet publish dabu.api/src/Dabu.Api -c Release -r "$(cat /tmp/rid)" --self-contained false --no-restore -o /app
 

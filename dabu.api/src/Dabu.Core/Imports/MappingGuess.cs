@@ -51,7 +51,7 @@ public static class MappingGuess
             reference);
     }
 
-    private static int? HeaderIndex(IReadOnlyList<string[]> rows)
+    public static int? HeaderIndex(IReadOnlyList<string[]> rows)
     {
         for (var index = 0; index < Math.Min(rows.Count, RowsToSearch); index++)
         {

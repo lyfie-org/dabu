@@ -30,4 +30,12 @@ describe('column roles', () => {
     expect('mapping' in result && fitsColumns(result.mapping, 3)).toBe(true);
     expect('mapping' in result && fitsColumns(result.mapping, 2)).toBe(false);
   });
+
+  it('reads the sign from a Dr or Cr column next to a single amount', () => {
+    const ready = assignRole(assignRole(assignRole(assignRole(blankMapping(), 0, 'date'), 1, 'payee'), 2, 'amount'), 3, 'direction');
+
+    expect(roleOf(ready, 3)).toBe('direction');
+    expect('mapping' in completeMapping(ready)).toBe(true);
+    expect(assignRole(ready, 4, 'debit').directionColumn).toBeNull();
+  });
 });

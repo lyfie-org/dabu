@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Money\currencies.csv" LogicalName="Dabu.Currencies.csv" />
+    <EmbeddedResource Include="..\..\..\formats\**\format.json" LogicalName="Dabu.Formats.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

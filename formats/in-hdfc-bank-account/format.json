@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "in-hdfc-bank-account",
+  "version": 1,
+  "name": "HDFC Bank account statement (delimited text)",
+  "institution": "HDFC Bank",
+  "country": "IN",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Date",
+      "Narration",
+      "Chq./Ref.No.",
+      "Value Dt",
+      "Withdrawal Amt.",
+      "Deposit Amt.",
+      "Closing Balance"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Narration",
+      "debit": "Withdrawal Amt.",
+      "credit": "Deposit Amt.",
+      "reference": "Chq./Ref.No."
+    },
+    "spendingIsPositive": false
+  }
+}

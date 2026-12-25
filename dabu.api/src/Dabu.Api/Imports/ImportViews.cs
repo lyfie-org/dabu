@@ -1,9 +1,55 @@
 using Dabu.Api.Ledger;
 using Dabu.Core.Imports;
+using Dabu.Core.Imports.Formats;
 
 namespace Dabu.Api.Imports;
 
-public sealed record FileView(string Sha256, string Name, string Format, int RowCount, int ColumnCount, IReadOnlyList<string[]> Rows, ColumnMapping? Guess);
+public sealed record FileView(
+    string Sha256,
+    string Name,
+    string Format,
+    int RowCount,
+    int ColumnCount,
+    IReadOnlyList<string[]> Rows,
+    ColumnMapping? Guess,
+    FormatView? Recognised,
+    string? Currency)
+{
+    private const int PreviewRows = 40;
+    private const int PreviewCellLength = 200;
+
+    public static FileView From(string sha256, string name, StatementFile statement)
+    {
+        var preview = statement.Rows
+            .Take(statement is StatementTable ? PreviewRows : PreviewRows + 1)
+            .Select(row => row.Select(cell => cell.Length > PreviewCellLength ? cell[..PreviewCellLength] : cell).ToArray())
+            .ToList();
+        var (rowCount, columnCount, guess) = statement switch
+        {
+            StatementTable table => (table.Rows.Count, table.ColumnCount, table.Mapping ?? MappingGuess.From(table.Rows)),
+            TransactionStatement transactions => (transactions.Records.Count, transactions.Header.Count, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(statement)),
+        };
+        return new FileView(
+            sha256,
+            name,
+            FormatName(statement.Format),
+            rowCount,
+            columnCount,
+            preview,
+            guess,
+            statement.Spec is { } spec ? FormatView.From(spec) : null,
+            statement.Currency);
+    }
+
+    public static string FormatName(FileFormat format) => format.ToString().ToLowerInvariant();
+}
+
+public sealed record FormatView(string Id, int Version, string Name, string? Institution, string? Country, string File)
+{
+    public static FormatView From(FormatSpec spec) =>
+        new(spec.Id, spec.Version, spec.Name, spec.Institution, spec.Country, spec.File.ToString().ToLowerInvariant());
+}
 
 public sealed record BatchView(
     Guid Id,
@@ -12,7 +58,7 @@ public sealed record BatchView(
     string Sha256,
     DateTimeOffset CreatedAt,
     string? ProfileName,
-    ColumnMapping Mapping,
+    ColumnMapping? Mapping,
     IReadOnlyList<string> Header,
     int Read,
     int Added,

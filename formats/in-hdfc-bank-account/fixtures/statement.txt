@@ -1,0 +1,8 @@
+ Date     ,Narration                                                                                                                ,Chq./Ref.No.     ,Value Dt ,Withdrawal Amt.  ,Deposit Amt.     ,Closing Balance  
+ 01/04/26 , UPI-GREEN LEAF GROCERS-GREENLEAF@OKEXAMPLE-EXMP0000123-610123456789-GROCERIES                                           , 0000610123456789, 01/04/26,          1250.00,                 ,         48750.00
+ 01/04/26 , NEFT CR-EXMP0001234-EXAMPLE TECHNOLOGIES PVT LTD-SALARY APR 2026-EXMPN26091234567                                       , EXMPN26091234567, 01/04/26,                 ,         85000.00,        133750.00
+ 03/04/26 , ATW-512345XXXXXX6789-S1AN0123-PUNE                                                                                      , 0000000000004521, 03/04/26,          5000.00,                 ,        128750.00
+ 05/04/26 , IMPS-610512345678-MEERA EXAMPLE-EXMP-XXXXXXXX4321-RENT APRIL                                                            , 0000610512345678, 05/04/26,         22000.00,                 ,        106750.00
+ 10/04/26 , EXAMPLE CARD 4XXXXXXXXXXX1234 AUTOPAY SI-TAD                                                                            , 0000000000000000, 10/04/26,         18450.00,                 ,         88300.00
+ 10/04/26 , EXAMPLE CARD 4XXXXXXXXXXX1234 AUTOPAY SI-TAD                                                                            , 0000000000000000, 10/04/26,         18450.00,                 ,         69850.00
+ 30/04/26 , CREDIT INTEREST CAPITALISED                                                                                             , 000000000000000 , 30/04/26,                 ,           312.00,         70162.00

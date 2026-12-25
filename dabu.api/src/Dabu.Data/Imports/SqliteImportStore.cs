@@ -70,7 +70,7 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
                     batch.FileSha256,
                     batch.FileName,
                     batch.Parser,
-                    Mapping = ImportRows.ToJson(batch.Mapping),
+                    Mapping = batch.Mapping is null ? null : ImportRows.ToJson(batch.Mapping),
                     Header = ImportRows.ToJson(batch.Header),
                     batch.ProfileName,
                     batch.CreatedBy,
@@ -479,6 +479,6 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
 
     private sealed record FileRecord(Guid HouseholdId, string Sha256, string Name, string Format, long Size, Guid UploadedBy, DateTimeOffset UploadedAt)
     {
-        public EvidenceFile ToFile() => new(HouseholdId, Sha256, Name, Enum.Parse<TableFormat>(Format, ignoreCase: true), Size, UploadedBy, UploadedAt);
+        public EvidenceFile ToFile() => new(HouseholdId, Sha256, Name, Enum.Parse<FileFormat>(Format, ignoreCase: true), Size, UploadedBy, UploadedAt);
     }
 }

@@ -48,7 +48,7 @@ public sealed class HousekeepingTests : IDisposable
     }
 
     private static EvidenceFile File(User user, string prefix, DateTimeOffset uploadedAt) =>
-        new(user.HouseholdId, Sha(prefix), $"{prefix}.csv", TableFormat.Csv, 3, user.Id, uploadedAt);
+        new(user.HouseholdId, Sha(prefix), $"{prefix}.csv", FileFormat.Csv, 3, user.Id, uploadedAt);
 
     private static string Sha(string prefix) => prefix + new string('0', 62);
 

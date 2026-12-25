@@ -160,6 +160,17 @@ import_statement() {
 [[ $(json "$base/api/v1/review") == '{"waiting":2,'* ]] || fail "review queue"
 pass
 
+step "A known bank layout imports without choosing columns"
+upload=$(json -H 'Content-Type: application/octet-stream' --data-binary "@$repo/formats/in-kotak-bank-account/fixtures/statement.csv" \
+    "$base/api/v1/files?name=kotak.csv")
+[[ $upload == *'"recognised":{"id":"in-kotak-bank-account"'* ]] || fail "layout not recognised"
+sha=$(grep -o '"sha256":"[0-9a-f]*"' <<<"$upload" | cut -d'"' -f4)
+batch=$(json -H 'Content-Type: application/json' \
+    -d "{\"id\":\"$(cat /proc/sys/kernel/random/uuid)\",\"accountId\":\"$account\",\"sha256\":\"$sha\",\"formatId\":\"in-kotak-bank-account\"}" \
+    "$base/api/v1/imports")
+[[ $batch == *'"added":5,"duplicates":0,"unreadable":0'* ]] || fail "import in a known layout"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass

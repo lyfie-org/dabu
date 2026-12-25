@@ -1,5 +1,6 @@
 using System.Text;
 using Dabu.Core.Imports;
+using Dabu.Core.Imports.Formats;
 using Dabu.Core.Money;
 using Dabu.Tests.Support;
 
@@ -14,7 +15,7 @@ public sealed class StatementReadingTests
     {
         var csv = "Date,Narration,Amount\r\n01/12/2026,\"Rent, December\",-25000.00\r\n02/12/2026,\"Said \"\"thanks\"\"\nsecond line\",150.00\r\n";
 
-        var rows = StatementTable.Read(Encoding.UTF8.GetBytes(csv)).Rows;
+        var rows = FormatLibrary.Shipped.Read(Encoding.UTF8.GetBytes(csv)).Rows;
 
         Assert.Equal(3, rows.Count);
         Assert.Equal(["01/12/2026", "Rent, December", "-25000.00"], rows[1]);
@@ -26,7 +27,7 @@ public sealed class StatementReadingTests
     {
         var bytes = Encoding.Latin1.GetBytes("Datum;Empfänger;Betrag\n01.12.2026;Café Müller;-4,50\n02.12.2026;Bäckerei;-2,10\n");
 
-        var rows = StatementTable.Read(bytes).Rows;
+        var rows = FormatLibrary.Shipped.Read(bytes).Rows;
 
         Assert.Equal(["01.12.2026", "Café Müller", "-4,50"], rows[1]);
     }
@@ -36,7 +37,7 @@ public sealed class StatementReadingTests
     {
         var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes("Date,Amount\n2026-12-01,5\n")).ToArray();
 
-        Assert.Equal("Date", StatementTable.Read(bytes).Rows[0][0]);
+        Assert.Equal("Date", FormatLibrary.Shipped.Read(bytes).Rows[0][0]);
     }
 
     [Fact]
@@ -49,9 +50,9 @@ public sealed class StatementReadingTests
             """,
             "<si><t>Date</t></si><si><r><t>Narr</t></r><r><t>ation</t></r></si><si><t>Amount</t></si>");
 
-        var table = StatementTable.Read(workbook);
+        var table = FormatLibrary.Shipped.Read(workbook);
 
-        Assert.Equal(TableFormat.Xlsx, table.Format);
+        Assert.Equal(FileFormat.Xlsx, table.Format);
         Assert.Equal(["Date", "Narration", "", "Amount"], table.Rows[0]);
         Assert.Empty(table.Rows[1]);
         Assert.Equal(["2026-12-01", "Grocer", "", "-1234.56"], table.Rows[2]);
@@ -62,17 +63,17 @@ public sealed class StatementReadingTests
     {
         var workbook = Workbooks.Create("""<row r="1"><c r="A1" t="inlineStr"><is><t>Here</t></is></c></row>""", "", "worksheets/statement.xml");
 
-        Assert.Equal("Here", StatementTable.Read(workbook).Rows[0][0]);
+        Assert.Equal("Here", FormatLibrary.Shipped.Read(workbook).Rows[0][0]);
     }
 
     [Theory]
     [InlineData(new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0, 0 }, "save it as .xlsx")]
     [InlineData(new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D }, "cannot read PDF")]
-    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0, 0 }, "not a CSV or Excel")]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0, 0 }, "not a statement file")]
     [InlineData(new byte[] { 0x50, 0x4B, 0x03, 0x04, 1, 2, 3 }, "damaged")]
     public void FilesDabuCannotReadAreRefusedWithAReason(byte[] content, string reason)
     {
-        var refusal = Assert.Throws<UnreadableStatementException>(() => StatementTable.Read(content));
+        var refusal = Assert.Throws<UnreadableStatementException>(() => FormatLibrary.Shipped.Read(content));
 
         Assert.Contains(reason, refusal.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -158,7 +159,7 @@ public sealed class StatementReadingTests
     [Fact]
     public void TheGuessNoticesDecimalCommasAndMonthFirstDates()
     {
-        var rows = StatementTable.Read("Date;Description;Amount\n12/13/2026;Shop;-4,50\n12/14/2026;Pay;1200,00\n"u8).Rows;
+        var rows = FormatLibrary.Shipped.Read("Date;Description;Amount\n12/13/2026;Shop;-4,50\n12/14/2026;Pay;1200,00\n"u8).Rows;
 
         var guess = MappingGuess.From(rows)!;
 

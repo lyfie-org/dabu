@@ -12,6 +12,28 @@ public sealed class MigratorTests : IDisposable
     private static readonly Migration AddTitle = new(2, "title", "alter table note add column title text;");
     private static readonly Migration Broken = new(3, "broken", "alter table note add column color text; alter table missing add column x text;");
 
+    private static readonly Migration Owners = new(
+        1,
+        "owners",
+        """
+        create table owner (id integer primary key) strict;
+        create table pet (id integer primary key, owner_id integer not null references owner (id)) strict;
+        insert into owner (id) values (1);
+        insert into pet (id, owner_id) values (1, 1);
+        """);
+
+    private static readonly Migration RebuildOwners = new(
+        2,
+        "rebuild owners",
+        """
+        create table owner_rebuilt (id integer primary key, name text) strict;
+        insert into owner_rebuilt (id) select id from owner;
+        drop table owner;
+        alter table owner_rebuilt rename to owner;
+        """);
+
+    private static readonly Migration OrphanPets = new(2, "orphans", "delete from owner;");
+
     private readonly DataDirectory directory = new(ScratchFolder.Create());
     private readonly Migrator migrator;
     private readonly SqliteDatabase database;
@@ -53,6 +75,28 @@ public sealed class MigratorTests : IDisposable
         Assert.NotNull(failure.Snapshot);
         Assert.True(File.Exists(failure.Snapshot));
         Assert.Equal(["body", "id"], Columns("note"));
+    }
+
+    [Fact]
+    public void AMigrationCanRebuildATableThatOtherRowsPointAt()
+    {
+        migrator.Apply([Owners]);
+
+        migrator.Apply([Owners, RebuildOwners]);
+
+        Assert.Equal(["id", "name"], Columns("owner"));
+        Assert.Equal(1L, Scalar("select count(*) from pet join owner on owner.id = pet.owner_id"));
+    }
+
+    [Fact]
+    public void AMigrationThatLeavesRowsPointingAtNothingChangesNothing()
+    {
+        migrator.Apply([Owners]);
+
+        var failure = Assert.Throws<MigrationFailedException>(() => migrator.Apply([Owners, OrphanPets]));
+
+        Assert.Contains("point at rows that no longer exist", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(1L, Scalar("select count(*) from pet"));
     }
 
     [Fact]
@@ -134,6 +178,14 @@ public sealed class MigratorTests : IDisposable
         using var command = connection.CreateCommand();
         command.CommandText = $"select name from pragma_table_info('{table}') order by name";
         return Read(command);
+    }
+
+    private long Scalar(string sql)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return (long)command.ExecuteScalar()!;
     }
 
     private static List<string> Read(SqliteCommand command)

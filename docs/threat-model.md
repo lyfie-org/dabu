@@ -56,7 +56,8 @@ Any future feature that connects out will be listed here.
 - Dabu refuses to start when its data folder is on a network filesystem such as NFS or SMB, where SQLite can corrupt data, unless `DABU_ALLOW_NETWORK_FS=true` is set.
 - Before every database upgrade, Dabu saves a copy of the database in `/data/snapshots`. A failed upgrade changes nothing.
 - Imported statements are read on your server and never sent anywhere. A file can be downloaded again by the person who uploaded it and by anyone who can see an account it was imported into. Files uploaded but never imported are deleted after a day.
-- Statement files are treated as hostile input: uploads are limited to 20 MB, 50,000 rows and 100 columns, Excel files are read with document type definitions refused and a cap on how far each part may expand, and no formula or macro in a file is ever run.
+- Statement files are treated as hostile input: uploads are limited to 20 MB, 50,000 rows or transactions and 100 columns, Excel and CAMT.053 files are read with document type definitions refused and a cap on how far entities and each part may expand, OFX is read as text rather than parsed as XML, and no formula or macro in a file is ever run.
+- The scrambled copy of a statement, offered so people can help add a bank's layout, is made on your server and replaces every name and number with random letters and digits. Dates, column names, punctuation and common banking words such as UPI or NEFT are kept, so look through the copy before sharing it.
 
 ## Reporting a vulnerability
 

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Dabu.Core.Audit;
 using Dabu.Core.Imports;
+using Dabu.Core.Imports.Formats;
 using Dabu.Core.Ledger;
 using Dabu.Core.Money;
 using Dabu.Core.Users;
@@ -64,6 +65,7 @@ var imports = services.GetRequiredService<IImportStore>();
 var statement = Seed.Statement(10_000);
 results.Add(await Measure.OnceAsync("Import 10,000 statement rows", 3000, () => Seed.ImportAsync(imports, seed, statement)));
 results.Add(await Measure.OnceAsync("Import the same 10,000 rows again", 3000, () => Seed.ImportAsync(imports, seed, statement)));
+results.Add(await Measure.OnceAsync("Import 10,000 OFX transactions", 3000, () => Seed.ImportAsync(imports, seed, Seed.Ofx(10_000))));
 results.Add(await Measure.ReadAsync("Review set of 25 with matches", directory, 150, 30, async () =>
 {
     var pending = await imports.PendingAsync(seed.HouseholdId, seed.AccountIds, 25, CancellationToken.None);
@@ -190,17 +192,34 @@ internal static class Seed
         return Encoding.UTF8.GetBytes(text.ToString());
     }
 
+    public static byte[] Ofx(int transactions)
+    {
+        var random = new Random(13);
+        var text = new StringBuilder("OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\n\n<OFX>\n<BANKMSGSRSV1>\n<STMTTRNRS>\n<STMTRS>\n<CURDEF>INR\n<BANKTRANLIST>\n");
+        for (var index = 0; index < transactions; index++)
+        {
+            var day = new DateOnly(2026, 1, 1).AddDays(index * 365 / transactions);
+            var payee = Payees[random.Next(Payees.Length)];
+            var amount = $"{random.Next(1, 50_000)}.{random.Next(100):D2}";
+            text.Append(CultureInfo.InvariantCulture, $"<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>{day:yyyyMMdd}\n<TRNAMT>-{amount}\n<FITID>OFX{index:D8}\n<NAME>{payee}\n</STMTTRN>\n");
+        }
+
+        text.Append("</BANKTRANLIST>\n</STMTRS>\n</STMTTRNRS>\n</BANKMSGSRSV1>\n</OFX>\n");
+        return Encoding.UTF8.GetBytes(text.ToString());
+    }
+
     public static async Task<ImportWriteOutcome> ImportAsync(IImportStore imports, SeedData seed, byte[] content)
     {
         var now = DateTimeOffset.UtcNow;
         var sha256 = Convert.ToHexStringLower(SHA256.HashData(content));
-        await imports.SaveFileAsync(new EvidenceFile(seed.HouseholdId, sha256, "statement.csv", TableFormat.Csv, content.Length, seed.UserId, now), content, CancellationToken.None);
-        var table = StatementTable.Read(content);
-        var mapping = MappingGuess.From(table.Rows)!;
-        var lines = MappedStatement.Read(table.Rows, mapping, Currencies.Find("INR"));
+        var statement = FormatLibrary.Shipped.Read(content);
+        await imports.SaveFileAsync(new EvidenceFile(seed.HouseholdId, sha256, "statement", statement.Format, content.Length, seed.UserId, now), content, CancellationToken.None);
+        var rupees = Currencies.Find("INR");
+        var mapping = statement is StatementTable { Spec: null } table ? MappingGuess.From(table.Rows)! : null;
+        var lines = mapping is null ? statement.Lines(rupees) : ((StatementTable)statement).Lines(mapping, rupees);
         var fingerprints = Fingerprints.Of(lines);
-        var batch = new ImportBatch(Guid.CreateVersion7(now), seed.HouseholdId, seed.AccountIds[0], sha256, "statement.csv", MappedStatement.Parser,
-            mapping, table.Rows[0], null, seed.UserId, now, lines.Count, 0, 0, 0, 0);
+        var batch = new ImportBatch(Guid.CreateVersion7(now), seed.HouseholdId, seed.AccountIds[0], sha256, "statement", statement.Spec?.Parser ?? MappedStatement.Parser,
+            mapping, statement.Rows[0], null, seed.UserId, now, lines.Count, 0, 0, 0, 0);
         var rows = lines.Select((line, index) => new ImportRow(Guid.CreateVersion7(now), batch.Id, seed.HouseholdId, seed.AccountIds[0], line.LineNumber,
             line.Cells, fingerprints[index], line.BookedOn, line.MinorUnits, "INR", line.Payee, line.Memo, line.Reference,
             line.Problem is null ? ImportRowStatus.Pending : ImportRowStatus.Unreadable, line.Problem, null)).ToList();

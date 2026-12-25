@@ -203,16 +203,28 @@ export type ColumnMapping = {
   payeeColumn: number;
   memoColumn: number | null;
   referenceColumn: number | null;
+  directionColumn: number | null;
+};
+
+export type StatementFormat = {
+  id: string;
+  version: number;
+  name: string;
+  institution: string | null;
+  country: string | null;
+  file: 'table' | 'ofx' | 'qif' | 'camt053' | 'mt940';
 };
 
 export type UploadedFile = {
   sha256: string;
   name: string;
-  format: 'csv' | 'xlsx';
+  format: 'csv' | 'xlsx' | 'ofx' | 'qif' | 'camt053' | 'mt940';
   rowCount: number;
   columnCount: number;
   rows: string[][];
   guess: ColumnMapping | null;
+  recognised: StatementFormat | null;
+  currency: string | null;
 };
 
 export type ImportBatch = {
@@ -222,7 +234,7 @@ export type ImportBatch = {
   sha256: string;
   createdAt: string;
   profileName: string | null;
-  mapping: ColumnMapping;
+  mapping: ColumnMapping | null;
   header: string[];
   read: number;
   added: number;
@@ -476,8 +488,12 @@ export const api = {
     return (await response.json()) as UploadedFile;
   },
   imports: (accountId: string | null) => send<ImportBatch[]>('GET', `/api/v1/imports${accountId ? `?accountId=${accountId}` : ''}`),
-  createImport: (request: { id: string; accountId: string; sha256: string; mapping: ColumnMapping; profileId: string | null }) =>
-    send<ImportBatch>('POST', '/api/v1/imports', request),
+  createImport: (
+    request: { id: string; accountId: string; sha256: string; profileId: string | null } & (
+      { mapping: ColumnMapping } | { formatId: string }
+    ),
+  ) => send<ImportBatch>('POST', '/api/v1/imports', request),
+  formats: () => send<StatementFormat[]>('GET', '/api/v1/formats'),
   importDetail: (id: string) => send<ImportDetail>('GET', `/api/v1/imports/${id}`),
   discardImport: (id: string) => send<undefined>('DELETE', `/api/v1/imports/${id}`),
   importProfiles: () => send<ImportProfile[]>('GET', '/api/v1/import-profiles'),

@@ -73,6 +73,15 @@ export function MappingForm({ file, account, initial, profiles, onImported, onBa
         Tell Dabu what each column holds. Amounts are in {account.currency}. {file.rowCount} rows in the file
         {file.rows.length < file.rowCount ? `; the first ${file.rows.length} are shown` : ''}.
       </p>
+      {!file.recognised && (
+        <p className="faint">
+          Dabu does not know this layout yet. To help add it, share a{' '}
+          <a href={`/api/v1/files/${file.sha256}/scrambled`} download>
+            scrambled copy
+          </a>
+          : names and numbers are replaced with random ones, while dates and column names stay. Look through it before you share it.
+        </p>
+      )}
       <div className="mapping-options">
         {usableProfiles.length > 0 && (
           <label className="entry-field">

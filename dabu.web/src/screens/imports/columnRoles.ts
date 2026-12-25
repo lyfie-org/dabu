@@ -1,11 +1,12 @@
 import type { ColumnMapping } from '../../api';
 
-export type ColumnRole = 'ignore' | 'date' | 'amount' | 'debit' | 'credit' | 'payee' | 'memo' | 'reference';
+export type ColumnRole = 'ignore' | 'date' | 'amount' | 'direction' | 'debit' | 'credit' | 'payee' | 'memo' | 'reference';
 
 export const roleLabels: Record<ColumnRole, string> = {
   ignore: 'Ignore',
   date: 'Date',
   amount: 'Amount',
+  direction: 'Dr or Cr',
   debit: 'Money out',
   credit: 'Money in',
   payee: 'Payee',
@@ -16,6 +17,7 @@ export const roleLabels: Record<ColumnRole, string> = {
 const roleFields: Record<Exclude<ColumnRole, 'ignore'>, keyof ColumnMapping> = {
   date: 'dateColumn',
   amount: 'amountColumn',
+  direction: 'directionColumn',
   debit: 'debitColumn',
   credit: 'creditColumn',
   payee: 'payeeColumn',
@@ -41,6 +43,7 @@ export function blankMapping(): MappingDraft {
     payeeColumn: null,
     memoColumn: null,
     referenceColumn: null,
+    directionColumn: null,
   };
 }
 
@@ -61,6 +64,7 @@ export function assignRole(mapping: MappingDraft, column: number, role: ColumnRo
   }
   if (role === 'debit' || role === 'credit') {
     next.amountColumn = null;
+    next.directionColumn = null;
   }
   if (role !== 'ignore') {
     Object.assign(next, { [roleFields[role]]: column });
@@ -77,6 +81,9 @@ export function completeMapping(mapping: MappingDraft): { mapping: ColumnMapping
   }
   if (mapping.amountColumn === null && mapping.debitColumn === null && mapping.creditColumn === null) {
     return { error: 'Pick the amount column, or the columns for money out and money in.' };
+  }
+  if (mapping.directionColumn !== null && mapping.amountColumn === null) {
+    return { error: 'A column that says Dr or Cr goes with a single amount column.' };
   }
   return { mapping: { ...mapping, dateColumn: mapping.dateColumn, payeeColumn: mapping.payeeColumn } };
 }

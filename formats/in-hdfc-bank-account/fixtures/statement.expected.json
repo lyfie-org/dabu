@@ -1,0 +1,86 @@
+{
+  "format": "in-hdfc-bank-account",
+  "parser": "in-hdfc-bank-account/1",
+  "currency": "INR",
+  "header": [
+    " Date     ",
+    "Narration                                                                                                                ",
+    "Chq./Ref.No.     ",
+    "Value Dt ",
+    "Withdrawal Amt.  ",
+    "Deposit Amt.     ",
+    "Closing Balance  "
+  ],
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-01",
+      "amount": "-1250.00",
+      "payee": "UPI-GREEN LEAF GROCERS-GREENLEAF@OKEXAMPLE-EXMP0000123-610123456789-GROCERIES",
+      "memo": null,
+      "reference": "0000610123456789",
+      "fingerprint": "ref:0000610123456789#1",
+      "problem": null
+    },
+    {
+      "line": 3,
+      "date": "2026-04-01",
+      "amount": "85000.00",
+      "payee": "NEFT CR-EXMP0001234-EXAMPLE TECHNOLOGIES PVT LTD-SALARY APR 2026-EXMPN26091234567",
+      "memo": null,
+      "reference": "EXMPN26091234567",
+      "fingerprint": "ref:EXMPN26091234567#1",
+      "problem": null
+    },
+    {
+      "line": 4,
+      "date": "2026-04-03",
+      "amount": "-5000.00",
+      "payee": "ATW-512345XXXXXX6789-S1AN0123-PUNE",
+      "memo": null,
+      "reference": "0000000000004521",
+      "fingerprint": "ref:0000000000004521#1",
+      "problem": null
+    },
+    {
+      "line": 5,
+      "date": "2026-04-05",
+      "amount": "-22000.00",
+      "payee": "IMPS-610512345678-MEERA EXAMPLE-EXMP-XXXXXXXX4321-RENT APRIL",
+      "memo": null,
+      "reference": "0000610512345678",
+      "fingerprint": "ref:0000610512345678#1",
+      "problem": null
+    },
+    {
+      "line": 6,
+      "date": "2026-04-10",
+      "amount": "-18450.00",
+      "payee": "EXAMPLE CARD 4XXXXXXXXXXX1234 AUTOPAY SI-TAD",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:f54bb040347252f9425edc9ccd4cd8486247dc3ead0a57d306a1e0a28e76a667#1",
+      "problem": null
+    },
+    {
+      "line": 7,
+      "date": "2026-04-10",
+      "amount": "-18450.00",
+      "payee": "EXAMPLE CARD 4XXXXXXXXXXX1234 AUTOPAY SI-TAD",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:f54bb040347252f9425edc9ccd4cd8486247dc3ead0a57d306a1e0a28e76a667#2",
+      "problem": null
+    },
+    {
+      "line": 8,
+      "date": "2026-04-30",
+      "amount": "312.00",
+      "payee": "CREDIT INTEREST CAPITALISED",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:9ccff111838aa918e78421e0b281f46015f0982b375b3522faa1525f3dbc8048#1",
+      "problem": null
+    }
+  ]
+}

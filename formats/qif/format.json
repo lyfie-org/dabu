@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "qif",
+  "version": 1,
+  "name": "QIF (Quicken Interchange Format), month first",
+  "file": "qif",
+  "locale": {
+    "dateOrder": "MonthDayYear",
+    "decimalSeparator": "."
+  }
+}

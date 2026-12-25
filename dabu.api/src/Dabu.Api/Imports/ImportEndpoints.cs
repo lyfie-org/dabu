@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using System.Text;
 using Dabu.Api.Accounts;
 using Dabu.Core.Imports;
+using Dabu.Core.Imports.Formats;
 using Dabu.Core.Ledger;
 using Dabu.Core.Money;
 using Dabu.Core.Users;
@@ -9,13 +11,12 @@ namespace Dabu.Api.Imports;
 
 public static class ImportEndpoints
 {
-    private const int PreviewRows = 40;
-    private const int PreviewCellLength = 200;
-
     public static void MapImportEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/v1/files", UploadFile);
         app.MapGet("/api/v1/files/{sha256:regex(^[0-9a-f]{{64}}$)}", DownloadFile);
+        app.MapGet("/api/v1/files/{sha256:regex(^[0-9a-f]{{64}}$)}/scrambled", DownloadScrambled);
+        app.MapGet("/api/v1/formats", ListFormats);
         app.MapPost("/api/v1/imports", CreateImport);
         app.MapGet("/api/v1/imports", ListImports);
         app.MapGet("/api/v1/imports/{id:guid}", GetImport);
@@ -30,6 +31,7 @@ public static class ImportEndpoints
         HttpContext context,
         IUserStore users,
         IImportStore imports,
+        FormatLibrary formats,
         TimeProvider time,
         CancellationToken cancellationToken)
     {
@@ -50,10 +52,10 @@ public static class ImportEndpoints
             return Results.Problem("The file is empty.", statusCode: StatusCodes.Status400BadRequest);
         }
 
-        StatementTable table;
+        StatementFile statement;
         try
         {
-            table = StatementTable.Read(content);
+            statement = formats.Read(content);
         }
         catch (UnreadableStatementException exception)
         {
@@ -63,21 +65,10 @@ public static class ImportEndpoints
         var user = await CurrentUsers.RequireAsync(context, users, cancellationToken);
         var sha256 = Convert.ToHexStringLower(SHA256.HashData(content));
         await imports.SaveFileAsync(
-            new EvidenceFile(user.HouseholdId, sha256, fileName, table.Format, content.Length, user.Id, time.GetUtcNow()),
+            new EvidenceFile(user.HouseholdId, sha256, fileName, statement.Format, content.Length, user.Id, time.GetUtcNow()),
             content,
             cancellationToken);
-        var preview = table.Rows
-            .Take(PreviewRows)
-            .Select(row => row.Select(cell => cell.Length > PreviewCellLength ? cell[..PreviewCellLength] : cell).ToArray())
-            .ToList();
-        return Results.Ok(new FileView(
-            sha256,
-            fileName,
-            table.Format.ToString().ToLowerInvariant(),
-            table.Rows.Count,
-            table.ColumnCount,
-            preview,
-            MappingGuess.From(table.Rows)));
+        return Results.Ok(FileView.From(sha256, fileName, statement));
     }
 
     private static async Task<IResult> DownloadFile(
@@ -95,11 +86,38 @@ public static class ImportEndpoints
             return Results.NotFound();
         }
 
-        var contentType = file.Format == TableFormat.Xlsx
-            ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            : "text/csv";
-        return Results.File(imports.OpenFile(sha256), contentType, file.Name);
+        return Results.File(imports.OpenFile(sha256), ContentType(file.Format), file.Name);
     }
+
+    private static async Task<IResult> DownloadScrambled(
+        string sha256,
+        HttpContext context,
+        IUserStore users,
+        IAccountStore accounts,
+        IImportStore imports,
+        FormatLibrary formats,
+        CancellationToken cancellationToken)
+    {
+        var user = await CurrentUsers.RequireAsync(context, users, cancellationToken);
+        var file = await VisibleFileAsync(sha256, user, accounts, imports, cancellationToken);
+        if (file is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (await ReadStatementAsync(file, imports, formats, cancellationToken) is not StatementTable table)
+        {
+            return Results.Problem(
+                $"Dabu already reads {file.Format.ToString().ToUpperInvariant()} files, so there is no layout to share.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var headerIndex = table.Mapping is { } mapping ? mapping.HeaderRows - 1 : MappingGuess.HeaderIndex(table.Rows);
+        var csv = Redaction.ToCsv(table.Rows, headerIndex);
+        return Results.File(Encoding.UTF8.GetBytes(csv), "text/csv", $"{Path.GetFileNameWithoutExtension(file.Name)}-scrambled.csv");
+    }
+
+    private static IResult ListFormats(FormatLibrary formats) => Results.Ok(formats.Formats.Select(FormatView.From));
 
     private static async Task<IResult> CreateImport(
         ImportRequest request,
@@ -108,6 +126,7 @@ public static class ImportEndpoints
         IAccountStore accounts,
         IImportStore imports,
         IImportProfileStore profiles,
+        FormatLibrary formats,
         TimeProvider time,
         CancellationToken cancellationToken)
     {
@@ -125,20 +144,21 @@ public static class ImportEndpoints
             return Results.Problem("Upload the file again; Dabu no longer has it.", statusCode: StatusCodes.Status400BadRequest);
         }
 
-        StatementTable table;
-        await using (var stream = imports.OpenFile(file.Sha256))
+        var statement = await ReadStatementAsync(file, imports, formats, cancellationToken);
+        if (statement.Currency is { } fileCurrency && fileCurrency != account.Currency)
         {
-            var content = new byte[file.Size];
-            await stream.ReadExactlyAsync(content, cancellationToken);
-            table = StatementTable.Read(content);
+            return Results.Problem(
+                $"This statement is in {fileCurrency}, but {account.Name} is kept in {account.Currency}.",
+                statusCode: StatusCodes.Status400BadRequest);
         }
 
-        if (request.Mapping.Problem(table.ColumnCount) is { } problem)
+        var reading = Plan(request, statement, Currencies.Find(account.Currency), out var problem);
+        if (reading is null)
         {
             return Results.Problem(problem, statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var lines = MappedStatement.Read(table.Rows, request.Mapping, Currencies.Find(account.Currency));
+        var lines = reading.Lines;
         if (lines.Count == 0)
         {
             return Results.Problem("No row has a date and an amount in the chosen columns.", statusCode: StatusCodes.Status400BadRequest);
@@ -148,11 +168,8 @@ public static class ImportEndpoints
             ? (await profiles.ListAsync(user.HouseholdId, cancellationToken)).FirstOrDefault(profile => profile.Id == profileId)?.Name
             : null;
         var now = time.GetUtcNow();
-        var header = request.Mapping.HeaderRows > 0 && request.Mapping.HeaderRows <= table.Rows.Count
-            ? table.Rows[request.Mapping.HeaderRows - 1]
-            : [];
         var batch = new ImportBatch(
-            request.Id, user.HouseholdId, account.Id, file.Sha256, file.Name, MappedStatement.Parser, request.Mapping, header,
+            request.Id, user.HouseholdId, account.Id, file.Sha256, file.Name, reading.Parser, reading.Mapping, reading.Header,
             profileName, user.Id, now, lines.Count, 0, 0, 0, 0);
         var fingerprints = Fingerprints.Of(lines);
         var rows = lines.Select((line, index) => new ImportRow(
@@ -277,6 +294,68 @@ public static class ImportEndpoints
         return await profiles.RemoveAsync(user.HouseholdId, id, Actors.From(context), cancellationToken) ? Results.NoContent() : Results.NotFound();
     }
 
+    private static Reading? Plan(ImportRequest request, StatementFile statement, Currency currency, out string problem)
+    {
+        problem = "";
+        if (request.FormatId is { } formatId)
+        {
+            if (request.Mapping is not null)
+            {
+                problem = "Send a format or a column mapping, not both.";
+                return null;
+            }
+
+            if (statement.Spec is not { } spec || spec.Id != formatId)
+            {
+                problem = "This file is not in that format. Choose the columns instead.";
+                return null;
+            }
+
+            return new Reading(statement.Lines(currency), spec.Parser, (statement as StatementTable)?.Mapping, statement.Header);
+        }
+
+        if (request.Mapping is not { } mapping)
+        {
+            problem = "Choose the columns, or import the file in the format Dabu recognised.";
+            return null;
+        }
+
+        if (statement is not StatementTable table)
+        {
+            problem = "Columns can only be chosen for CSV and Excel files.";
+            return null;
+        }
+
+        if (mapping.Problem(table.ColumnCount) is { } mappingProblem)
+        {
+            problem = mappingProblem;
+            return null;
+        }
+
+        return new Reading(table.Lines(mapping, currency), MappedStatement.Parser, mapping, table.HeaderFor(mapping));
+    }
+
+    private static async Task<StatementFile> ReadStatementAsync(EvidenceFile file, IImportStore imports, FormatLibrary formats, CancellationToken cancellationToken)
+    {
+        var content = new byte[file.Size];
+        await using (var stream = imports.OpenFile(file.Sha256))
+        {
+            await stream.ReadExactlyAsync(content, cancellationToken);
+        }
+
+        return formats.Read(content);
+    }
+
+    private static string ContentType(FileFormat format) => format switch
+    {
+        FileFormat.Xlsx => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        FileFormat.Csv => "text/csv",
+        FileFormat.Ofx => "application/x-ofx",
+        FileFormat.Qif => "application/qif",
+        FileFormat.Camt053 => "application/xml",
+        _ => "text/plain",
+    };
+
     private static async Task<EvidenceFile?> VisibleFileAsync(
         string sha256,
         User user,
@@ -313,6 +392,8 @@ public static class ImportEndpoints
         var visible = await accounts.ListVisibleAsync(user.Id, cancellationToken);
         return visible.Any(account => account.Id == batch.AccountId) ? batch : null;
     }
+
+    private sealed record Reading(IReadOnlyList<StatementLine> Lines, string Parser, ColumnMapping? Mapping, IReadOnlyList<string> Header);
 
     private static async Task<byte[]?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
     {

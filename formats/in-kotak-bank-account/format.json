@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "in-kotak-bank-account",
+  "version": 1,
+  "name": "Kotak Mahindra Bank account statement",
+  "institution": "Kotak Mahindra Bank",
+  "country": "IN",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Sl. No.",
+      "Date",
+      "Description",
+      "Chq / Ref number",
+      "Amount",
+      "Dr / Cr",
+      "Balance",
+      "Dr / Cr"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Description",
+      "amount": "Amount",
+      "direction": "Dr / Cr",
+      "reference": "Chq / Ref number"
+    },
+    "spendingIsPositive": false
+  }
+}

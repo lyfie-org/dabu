@@ -1,14 +1,37 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { api, type Account, type ImportDetail, type ImportProfile, type UploadedFile } from '../../api';
+import { api, type Account, type ImportDetail, type ImportProfile, type StatementFormat, type UploadedFile } from '../../api';
 import { useAppData } from '../../AppData';
+import { KnownFormats } from './KnownFormats';
 import { MappingForm } from './MappingForm';
+import { RecognisedImport } from './RecognisedImport';
 import { blankMapping, fitsColumns, type MappingDraft } from './columnRoles';
 
-type Stage = { step: 'choose' } | { step: 'map'; file: UploadedFile; account: Account; initial: MappingDraft; profiles: ImportProfile[] };
+type Stage =
+  | { step: 'choose' }
+  | { step: 'recognised'; file: UploadedFile; format: StatementFormat; account: Account }
+  | { step: 'map'; file: UploadedFile; account: Account; initial: MappingDraft; profiles: ImportProfile[] };
+
+const acceptedFiles = [
+  '.csv',
+  '.tsv',
+  '.txt',
+  '.xlsx',
+  '.ofx',
+  '.qfx',
+  '.qif',
+  '.xml',
+  '.sta',
+  '.940',
+  'text/csv',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+].join(',');
 
 async function startingMapping(accountId: string, file: UploadedFile): Promise<MappingDraft> {
-  const previous = (await api.imports(accountId)).find((batch) => fitsColumns(batch.mapping, file.columnCount));
+  if (file.recognised) {
+    return file.guess ?? blankMapping();
+  }
+  const previous = (await api.imports(accountId)).find((batch) => batch.mapping !== null && fitsColumns(batch.mapping, file.columnCount));
   return previous?.mapping ?? file.guess ?? blankMapping();
 }
 
@@ -28,6 +51,19 @@ function ImportFlow() {
   const [stage, setStage] = useState<Stage>({ step: 'choose' });
   const [error, setError] = useState<string | undefined>((location.state as { notice?: string } | null)?.notice);
   const [busy, setBusy] = useState(false);
+  const [formats, setFormats] = useState<StatementFormat[]>([]);
+
+  useEffect(() => {
+    api
+      .formats()
+      .then(setFormats)
+      .catch(() => setFormats([]));
+  }, []);
+
+  async function chooseColumns(file: UploadedFile, account: Account) {
+    const [initial, profiles] = await Promise.all([startingMapping(account.id, file), api.importProfiles()]);
+    setStage({ step: 'map', file, account, initial, profiles });
+  }
 
   async function read(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,9 +80,12 @@ function ImportFlow() {
     setBusy(true);
     try {
       const uploaded = await api.uploadFile(file);
-      const [initial, profiles] = await Promise.all([startingMapping(account.id, uploaded), api.importProfiles()]);
       setError(undefined);
-      setStage({ step: 'map', file: uploaded, account, initial, profiles });
+      if (uploaded.recognised) {
+        setStage({ step: 'recognised', file: uploaded, format: uploaded.recognised, account });
+      } else {
+        await chooseColumns(uploaded, account);
+      }
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -71,8 +110,8 @@ function ImportFlow() {
       {stage.step === 'choose' && (
         <form className="settings-section form settings-form" onSubmit={read} aria-label="Choose a statement">
           <p className="lead">
-            Download the statement from your bank as CSV or Excel. Dabu keeps the original file, so you can always see where an entry came
-            from.
+            Download the statement from your bank as CSV, Excel, OFX, QIF, CAMT.053 or MT940. Dabu keeps the original file, so you can
+            always see where an entry came from.
           </p>
           <label className="entry-field">
             <span>Account</span>
@@ -86,11 +125,7 @@ function ImportFlow() {
           </label>
           <label className="entry-field">
             <span>Statement file</span>
-            <input
-              name="file"
-              type="file"
-              accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            />
+            <input name="file" type="file" accept={acceptedFiles} />
           </label>
           {error && (
             <p className="error" role="alert">
@@ -102,7 +137,18 @@ function ImportFlow() {
               {busy ? 'Reading…' : 'Read file'}
             </button>
           </div>
+          {formats.length > 0 && <KnownFormats formats={formats} />}
         </form>
+      )}
+      {stage.step === 'recognised' && (
+        <RecognisedImport
+          file={stage.file}
+          format={stage.format}
+          account={stage.account}
+          onImported={(batchId) => navigate(`/import?batch=${batchId}`)}
+          onChooseColumns={stage.format.file === 'table' ? () => chooseColumns(stage.file, stage.account) : undefined}
+          onBack={() => setStage({ step: 'choose' })}
+        />
       )}
       {stage.step === 'map' && (
         <MappingForm

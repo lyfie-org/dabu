@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "in-idfc-first-bank-account",
+  "version": 1,
+  "name": "IDFC FIRST Bank account statement",
+  "institution": "IDFC FIRST Bank",
+  "country": "IN",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Transaction Date",
+      "Value Date",
+      "Particulars",
+      "Cheque No.",
+      "Debit",
+      "Credit",
+      "Balance"
+    ],
+    "columns": {
+      "date": "Transaction Date",
+      "payee": "Particulars",
+      "debit": "Debit",
+      "credit": "Credit",
+      "reference": "Cheque No."
+    },
+    "spendingIsPositive": false
+  }
+}

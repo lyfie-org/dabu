@@ -1,0 +1,63 @@
+{
+  "format": "in-sbi-card",
+  "parser": "in-sbi-card/1",
+  "currency": "INR",
+  "header": [
+    "Date",
+    "Transaction Details",
+    "Amount",
+    "Type"
+  ],
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-05",
+      "amount": "-799.00",
+      "payee": "EXAMPLE BOOKS BENGALURU",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:f75c2047c9c999a2ba434d571a3f65ac56e973f5a34d703356573a038d51790a#1",
+      "problem": null
+    },
+    {
+      "line": 3,
+      "date": "2026-04-12",
+      "amount": "-199.00",
+      "payee": "EXAMPLE STREAMING SUBSCRIPTION",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:c449bfb9ac40dcef7c29e02b9e08bb226b387bcda6907ea8fbe9aa8aae1f96ec#1",
+      "problem": null
+    },
+    {
+      "line": 4,
+      "date": "2026-04-18",
+      "amount": "-2340.00",
+      "payee": "EXAMPLE RESTAURANT PUNE",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:57387e9b878e8a1db0cf7225f15b937c5281fd8ac2e7b09ecee5cfc24a82c7bd#1",
+      "problem": null
+    },
+    {
+      "line": 5,
+      "date": "2026-04-20",
+      "amount": "5000.00",
+      "payee": "PAYMENT RECEIVED 000123",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:1213f920300501dc895957e76c6b0a5c65672691eeda6a64e7835d389cc3d1bb#1",
+      "problem": null
+    },
+    {
+      "line": 6,
+      "date": "2026-04-28",
+      "amount": null,
+      "payee": "FINANCE CHARGES",
+      "memo": null,
+      "reference": null,
+      "fingerprint": null,
+      "problem": "The amount is zero, so there is nothing to record."
+    }
+  ]
+}

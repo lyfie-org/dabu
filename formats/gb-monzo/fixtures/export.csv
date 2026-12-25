@@ -1,0 +1,5 @@
+Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description,Category split,Money Out,Money In
+tx_0000AbCdEf000001,01/04/2026,08:12:44,Card payment,Example Coffee,,Eating out,-3.20,GBP,-3.20,GBP,,1 Example Road,,EXAMPLE COFFEE LONDON GBR,,-3.20,
+tx_0000AbCdEf000002,01/04/2026,09:00:00,Faster payment,Arjun Example,,Income,1500.00,GBP,1500.00,GBP,April pay #salary,,,EXAMPLE LTD,,,1500.00
+tx_0000AbCdEf000003,03/04/2026,18:40:02,Card payment,Example Market,,Groceries,-24.67,GBP,-24.67,GBP,,2 Example Lane,,EXAMPLE MARKET LONDON,,-24.67,
+tx_0000AbCdEf000004,07/04/2026,12:00:00,Card payment,Example Hotel Lisbon,,Holidays,-112.40,GBP,-130.00,EUR,"Lisbon, night one",,,EXAMPLE HOTEL LISBOA,,-112.40,

@@ -95,7 +95,7 @@ internal sealed class SqliteAccountStore(SqliteDatabase database, SqliteWriter w
         }
 
         await using var connection = await database.OpenAsync(cancellationToken);
-        var balances = await connection.QueryAsync<AccountBalance>(new CommandDefinition(
+        var totals = await connection.QueryAsync<AccountTotal>(new CommandDefinition(
             """
             select target_id as account_id, currency, sum(minor_units) as minor_units
             from posting_month
@@ -104,7 +104,7 @@ internal sealed class SqliteAccountStore(SqliteDatabase database, SqliteWriter w
             """,
             new { accountIds = GuidKeys.Of(accountIds) },
             cancellationToken: cancellationToken));
-        return balances.AsList();
+        return totals.Select(total => new AccountBalance(total.AccountId, total.Currency, total.MinorUnits)).ToList();
     }
 
     public async Task<IReadOnlyList<Guid>> SharedWithAsync(Guid accountId, CancellationToken cancellationToken)
@@ -136,4 +136,13 @@ internal sealed class SqliteAccountStore(SqliteDatabase database, SqliteWriter w
                 transaction);
             await AuditTrail.AppendAsync(connection, transaction, time.GetUtcNow(), actor, "account.unshared", accountId.ToString());
         }, cancellationToken);
+
+    private sealed class AccountTotal
+    {
+        public Guid AccountId { get; init; }
+
+        public string Currency { get; init; } = "";
+
+        public long MinorUnits { get; init; }
+    }
 }

@@ -1,0 +1,58 @@
+{
+  "format": "in-icici-bank-account",
+  "parser": "in-icici-bank-account/1",
+  "currency": "INR",
+  "header": [
+    "",
+    "S No.",
+    "Value Date",
+    "Transaction Date",
+    "Cheque Number",
+    "Transaction Remarks",
+    "Withdrawal Amount (INR )",
+    "Deposit Amount (INR )",
+    "Balance (INR )"
+  ],
+  "lines": [
+    {
+      "line": 6,
+      "date": "2026-04-01",
+      "amount": "-1250.50",
+      "payee": "UPI/610100001111/Groceries/greenleaf@okexample/EXAMPLE BANK/EXMP0000123",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:d92ca7301a171be7a3861f37a1834554d19bbdd73abe668df3e0eb83f7bf1706#1",
+      "problem": null
+    },
+    {
+      "line": 7,
+      "date": "2026-04-02",
+      "amount": "85000.00",
+      "payee": "NEFT-EXMPN26092000001-EXAMPLE TECHNOLOGIES PVT LTD",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:6a27f0b3dbc209cdf2078ed52f8580b62a0937b66cb25f1085997cebcc45f5d0#1",
+      "problem": null
+    },
+    {
+      "line": 8,
+      "date": "2026-04-07",
+      "amount": "-22000.00",
+      "payee": "CLG/MEERA EXAMPLE/RENT",
+      "memo": null,
+      "reference": "000045",
+      "fingerprint": "ref:000045#1",
+      "problem": null
+    },
+    {
+      "line": 9,
+      "date": "2026-04-19",
+      "amount": "-599.00",
+      "payee": "BIL/ONL/000123456/EXAMPLE TELECOM/MOBILE",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:274c461f164aa7bcea3b5cba4aecac96d19cdbae0a42cb156edf0fd684a1c2dd#1",
+      "problem": null
+    }
+  ]
+}

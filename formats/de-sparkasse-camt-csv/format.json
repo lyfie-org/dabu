@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "de-sparkasse-camt-csv",
+  "version": 1,
+  "name": "Sparkasse CSV-CAMT export",
+  "institution": "Sparkasse",
+  "country": "DE",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": ","
+  },
+  "table": {
+    "header": [
+      "Auftragskonto",
+      "Buchungstag",
+      "Valutadatum",
+      "Buchungstext",
+      "Verwendungszweck",
+      "Glaeubiger ID",
+      "Mandatsreferenz",
+      "Kundenreferenz (End-to-End)",
+      "Sammlerreferenz",
+      "Lastschrift Ursprungsbetrag",
+      "Auslagenersatz Ruecklastschrift",
+      "Beguenstigter/Zahlungspflichtiger",
+      "Kontonummer/IBAN",
+      "BIC (SWIFT-Code)",
+      "Betrag",
+      "Waehrung",
+      "Info"
+    ],
+    "columns": {
+      "date": "Buchungstag",
+      "payee": "Beguenstigter/Zahlungspflichtiger",
+      "amount": "Betrag",
+      "memo": "Verwendungszweck",
+      "reference": "Kundenreferenz (End-to-End)"
+    },
+    "spendingIsPositive": false
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "format": "de-sparkasse-camt-csv",
+  "parser": "de-sparkasse-camt-csv/1",
+  "currency": "EUR",
+  "header": [
+    "Auftragskonto",
+    "Buchungstag",
+    "Valutadatum",
+    "Buchungstext",
+    "Verwendungszweck",
+    "Glaeubiger ID",
+    "Mandatsreferenz",
+    "Kundenreferenz (End-to-End)",
+    "Sammlerreferenz",
+    "Lastschrift Ursprungsbetrag",
+    "Auslagenersatz Ruecklastschrift",
+    "Beguenstigter/Zahlungspflichtiger",
+    "Kontonummer/IBAN",
+    "BIC (SWIFT-Code)",
+    "Betrag",
+    "Waehrung",
+    "Info"
+  ],
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-01",
+      "amount": "-64.00",
+      "payee": "Example Stadtwerke GmbH",
+      "memo": "Strom April Kundennr 12345",
+      "reference": null,
+      "fingerprint": "row:fa5294dc420212760a4b6f281c798ef5252da6a76f994402c2f36e614e4cd478#1",
+      "problem": null
+    },
+    {
+      "line": 3,
+      "date": "2026-04-01",
+      "amount": "3210.55",
+      "payee": "Example Software AG",
+      "memo": "Gehalt April 2026",
+      "reference": "GEHALT-2026-04",
+      "fingerprint": "ref:GEHALT-2026-04#1",
+      "problem": null
+    },
+    {
+      "line": 4,
+      "date": "2026-04-04",
+      "amount": "-7.80",
+      "payee": "Example Baeckerei",
+      "memo": "2026-04-03T18:22 Debitk.1 2029-12",
+      "reference": null,
+      "fingerprint": "row:50fa2446935a5497bdd8318439cec233406c52d09dc36cf1b99a05889cfd5d3f#1",
+      "problem": null
+    },
+    {
+      "line": 5,
+      "date": "2026-04-15",
+      "amount": "-1150.00",
+      "payee": "Example Hausverwaltung",
+      "memo": "Miete Mai Wohnung 3 OG",
+      "reference": "MIETE-2026-05",
+      "fingerprint": "ref:MIETE-2026-05#1",
+      "problem": null
+    }
+  ]
+}

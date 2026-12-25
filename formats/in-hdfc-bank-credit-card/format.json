@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "in-hdfc-bank-credit-card",
+  "version": 1,
+  "name": "HDFC Bank credit card transactions",
+  "institution": "HDFC Bank",
+  "country": "IN",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Date",
+      "Transaction Description",
+      "Amount",
+      "Debit / Credit"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Transaction Description",
+      "amount": "Amount",
+      "direction": "Debit / Credit"
+    },
+    "spendingIsPositive": false
+  }
+}

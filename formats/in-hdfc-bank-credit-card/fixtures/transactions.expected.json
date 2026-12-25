@@ -1,0 +1,73 @@
+{
+  "format": "in-hdfc-bank-credit-card",
+  "parser": "in-hdfc-bank-credit-card/1",
+  "currency": "INR",
+  "header": [
+    "Date",
+    "Transaction Description",
+    "Amount",
+    "Debit / Credit"
+  ],
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-03",
+      "amount": "-2000.00",
+      "payee": "EXAMPLE FUEL STATION PUNE",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:40cc642c9decb34c8a0d4bc3cedb8659e1675a0a4231b773e2a5e39b398b6047#1",
+      "problem": null
+    },
+    {
+      "line": 3,
+      "date": "2026-04-06",
+      "amount": "-1876.40",
+      "payee": "EXAMPLE ONLINE GROCERY BANGALORE",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:6a9a3f223864d5df797d799c56492b2010866351e85b9cb3faa9115614b4e91d#1",
+      "problem": null
+    },
+    {
+      "line": 4,
+      "date": "2026-04-11",
+      "amount": "-8420.00",
+      "payee": "EXAMPLE AIRLINES MUMBAI",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:c5f48b959a4f6891b49aff89fdb08974a39c159321ce7eda3ce7d6facd91c3d8#1",
+      "problem": null
+    },
+    {
+      "line": 5,
+      "date": "2026-04-11",
+      "amount": "-8420.00",
+      "payee": "EXAMPLE AIRLINES MUMBAI",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:c5f48b959a4f6891b49aff89fdb08974a39c159321ce7eda3ce7d6facd91c3d8#2",
+      "problem": null
+    },
+    {
+      "line": 6,
+      "date": "2026-04-15",
+      "amount": "18450.00",
+      "payee": "PAYMENT RECEIVED - THANK YOU",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:1af951928cf1fac365c68ff2beccfa35cd0a9ff974372c35cc46e8a15c50dd11#1",
+      "problem": null
+    },
+    {
+      "line": 7,
+      "date": "2026-04-22",
+      "amount": "240.00",
+      "payee": "REFUND EXAMPLE ONLINE GROCERY",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:25b8f14abd65964f331e5aabf7c907204e5624d14efdc5083b4855e6a6045dfb#1",
+      "problem": null
+    }
+  ]
+}

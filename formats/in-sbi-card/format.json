@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "in-sbi-card",
+  "version": 1,
+  "name": "SBI Card transactions",
+  "institution": "SBI Card",
+  "country": "IN",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Date",
+      "Transaction Details",
+      "Amount",
+      "Type"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Transaction Details",
+      "amount": "Amount",
+      "direction": "Type"
+    },
+    "spendingIsPositive": false
+  }
+}

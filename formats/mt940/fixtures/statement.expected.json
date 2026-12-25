@@ -1,0 +1,54 @@
+{
+  "format": "mt940",
+  "parser": "mt940/1",
+  "currency": "EUR",
+  "header": [
+    "Date",
+    "Amount",
+    "Customer reference",
+    "Bank reference",
+    "Information"
+  ],
+  "lines": [
+    {
+      "line": 6,
+      "date": "2026-04-01",
+      "amount": "1500.00",
+      "payee": "Example Software AG",
+      "memo": "Gehalt April 2026",
+      "reference": "GEHALT-2026-04",
+      "fingerprint": "ref:GEHALT-2026-04#1",
+      "problem": null
+    },
+    {
+      "line": 8,
+      "date": "2026-04-03",
+      "amount": "-64.00",
+      "payee": "Example Stadtwerke GmbH",
+      "memo": "Strom April Kundennr 12345",
+      "reference": "KD-12345",
+      "fingerprint": "ref:KD-12345#1",
+      "problem": null
+    },
+    {
+      "line": 10,
+      "date": "2026-04-07",
+      "amount": "-7.80",
+      "payee": "Kartenzahlung Example Baeckerei Filiale 4",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:094ed6a875098e84ce0bee04fdd5d1cb69446e1441b54acb243e117df64a4523#1",
+      "problem": null
+    },
+    {
+      "line": 12,
+      "date": "2026-04-15",
+      "amount": "64.00",
+      "payee": "Example Stadtwerke GmbH",
+      "memo": "Strom April zurueck",
+      "reference": "0415-0004",
+      "fingerprint": "ref:0415-0004#1",
+      "problem": null
+    }
+  ]
+}

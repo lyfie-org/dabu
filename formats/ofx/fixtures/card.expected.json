@@ -1,0 +1,45 @@
+{
+  "format": "ofx",
+  "parser": "ofx/1",
+  "currency": "INR",
+  "header": [
+    "Type",
+    "Posted",
+    "Amount",
+    "FITID",
+    "Name",
+    "Memo"
+  ],
+  "lines": [
+    {
+      "line": 22,
+      "date": "2026-04-02",
+      "amount": "-1499.00",
+      "payee": "EXAMPLE SHOES & BAGS",
+      "memo": null,
+      "reference": "CC2026040201",
+      "fingerprint": "ref:CC2026040201#1",
+      "problem": null
+    },
+    {
+      "line": 29,
+      "date": "2026-04-09",
+      "amount": "-327.45",
+      "payee": "EXAMPLE PHARMACY",
+      "memo": "PUNE IN",
+      "reference": "CC2026040902",
+      "fingerprint": "ref:CC2026040902#1",
+      "problem": null
+    },
+    {
+      "line": 37,
+      "date": "2026-04-15",
+      "amount": "10000.00",
+      "payee": "PAYMENT RECEIVED",
+      "memo": null,
+      "reference": "CC2026041503",
+      "fingerprint": "ref:CC2026041503#1",
+      "problem": null
+    }
+  ]
+}

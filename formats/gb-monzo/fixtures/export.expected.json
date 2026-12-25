@@ -1,0 +1,67 @@
+{
+  "format": "gb-monzo",
+  "parser": "gb-monzo/1",
+  "currency": "GBP",
+  "header": [
+    "Transaction ID",
+    "Date",
+    "Time",
+    "Type",
+    "Name",
+    "Emoji",
+    "Category",
+    "Amount",
+    "Currency",
+    "Local amount",
+    "Local currency",
+    "Notes and #tags",
+    "Address",
+    "Receipt",
+    "Description",
+    "Category split",
+    "Money Out",
+    "Money In"
+  ],
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-01",
+      "amount": "-3.20",
+      "payee": "Example Coffee",
+      "memo": null,
+      "reference": "tx_0000AbCdEf000001",
+      "fingerprint": "ref:tx_0000AbCdEf000001#1",
+      "problem": null
+    },
+    {
+      "line": 3,
+      "date": "2026-04-01",
+      "amount": "1500.00",
+      "payee": "Arjun Example",
+      "memo": "April pay #salary",
+      "reference": "tx_0000AbCdEf000002",
+      "fingerprint": "ref:tx_0000AbCdEf000002#1",
+      "problem": null
+    },
+    {
+      "line": 4,
+      "date": "2026-04-03",
+      "amount": "-24.67",
+      "payee": "Example Market",
+      "memo": null,
+      "reference": "tx_0000AbCdEf000003",
+      "fingerprint": "ref:tx_0000AbCdEf000003#1",
+      "problem": null
+    },
+    {
+      "line": 5,
+      "date": "2026-04-07",
+      "amount": "-112.40",
+      "payee": "Example Hotel Lisbon",
+      "memo": "Lisbon, night one",
+      "reference": "tx_0000AbCdEf000004",
+      "fingerprint": "ref:tx_0000AbCdEf000004#1",
+      "problem": null
+    }
+  ]
+}

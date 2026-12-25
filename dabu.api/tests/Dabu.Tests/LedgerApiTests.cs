@@ -20,6 +20,17 @@ public sealed class LedgerApiTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AccountsWithNoEntriesYetAreListed()
+    {
+        var client = await SignedInAsync();
+        await CreateAccountAsync(client, "Savings", "INR", null);
+
+        var account = (await client.GetFromJsonAsync<List<AccountView>>("/api/v1/accounts", Requests.Cancellation))!.Single();
+
+        Assert.Equal(("Savings", 0), (account.Name, account.Balances.Count));
+    }
+
+    [Fact]
     public async Task AnExpenseLowersTheBalanceAndIsReadBackWithItsLines()
     {
         var client = await SignedInAsync();

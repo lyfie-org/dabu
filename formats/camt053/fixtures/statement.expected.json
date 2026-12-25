@@ -1,0 +1,56 @@
+{
+  "format": "camt053",
+  "parser": "camt053/1",
+  "currency": "EUR",
+  "header": [
+    "Booked",
+    "Amount",
+    "Currency",
+    "Direction",
+    "Reference",
+    "Counterparty",
+    "Remittance"
+  ],
+  "lines": [
+    {
+      "line": 21,
+      "date": "2026-04-01",
+      "amount": "2875.40",
+      "payee": "Example Werkgever B.V.",
+      "memo": "Salaris april 2026",
+      "reference": "EXMP-20260401-0001",
+      "fingerprint": "ref:EXMP-20260401-0001#1",
+      "problem": null
+    },
+    {
+      "line": 39,
+      "date": "2026-04-02",
+      "amount": "-950.00",
+      "payee": "Example Verhuur",
+      "memo": "Huur april appartement 2B",
+      "reference": "HUUR-0426",
+      "fingerprint": "ref:HUUR-0426#1",
+      "problem": null
+    },
+    {
+      "line": 56,
+      "date": "2026-04-30",
+      "amount": "-2.50",
+      "payee": "Kosten betaalpakket april",
+      "memo": null,
+      "reference": "EXMP-20260430-0099",
+      "fingerprint": "ref:EXMP-20260430-0099#1",
+      "problem": null
+    },
+    {
+      "line": 66,
+      "date": null,
+      "amount": null,
+      "payee": "Example Supermarkt",
+      "memo": null,
+      "reference": null,
+      "fingerprint": null,
+      "problem": "The bank marks this entry as pending. Import a later statement once it is booked."
+    }
+  ]
+}

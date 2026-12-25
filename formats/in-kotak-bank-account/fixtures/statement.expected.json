@@ -1,0 +1,67 @@
+{
+  "format": "in-kotak-bank-account",
+  "parser": "in-kotak-bank-account/1",
+  "currency": "INR",
+  "header": [
+    "Sl. No.",
+    "Date",
+    "Description",
+    "Chq / Ref number",
+    "Amount",
+    "Dr / Cr",
+    "Balance",
+    "Dr / Cr"
+  ],
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-01",
+      "amount": "-450.00",
+      "payee": "UPI/Example Pharmacy/610111111111/Medicines",
+      "memo": null,
+      "reference": "UPI-610111111111",
+      "fingerprint": "ref:UPI-610111111111#1",
+      "problem": null
+    },
+    {
+      "line": 3,
+      "date": "2026-04-01",
+      "amount": "70000.00",
+      "payee": "NEFT EXAMPLE TECHNOLOGIES PVT LTD SALARY",
+      "memo": null,
+      "reference": "EXMPN26091000001",
+      "fingerprint": "ref:EXMPN26091000001#1",
+      "problem": null
+    },
+    {
+      "line": 4,
+      "date": "2026-04-07",
+      "amount": "1200.00",
+      "payee": "UPI/Asha Example/610711111111/split dinner",
+      "memo": null,
+      "reference": "UPI-610711111111",
+      "fingerprint": "ref:UPI-610711111111#1",
+      "problem": null
+    },
+    {
+      "line": 5,
+      "date": "2026-04-15",
+      "amount": "-25000.00",
+      "payee": "MB:SENT TO EXAMPLE SAVINGS ACCOUNT",
+      "memo": null,
+      "reference": "MB-150426101112",
+      "fingerprint": "ref:MB-150426101112#1",
+      "problem": null
+    },
+    {
+      "line": 6,
+      "date": "2026-04-21",
+      "amount": "-3148.50",
+      "payee": "PCD/1234/EXAMPLE SUPERMARKET/PUNE210426/12:05",
+      "memo": null,
+      "reference": "PCD-210426",
+      "fingerprint": "ref:PCD-210426#1",
+      "problem": null
+    }
+  ]
+}

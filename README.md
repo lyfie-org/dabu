@@ -6,7 +6,7 @@ Dabu runs as one container with one volume, on amd64 and arm64, so a Raspberry P
 
 ## Status
 
-Early development. There is nothing to track money with yet.
+Early development. Not ready for your real finances yet.
 
 ## Run it
 

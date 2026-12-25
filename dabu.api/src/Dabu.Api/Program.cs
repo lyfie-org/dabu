@@ -8,6 +8,7 @@ using Dabu.Api.Rates;
 using Dabu.Api.Security;
 using Dabu.Api.Settings;
 using Dabu.Api.Updates;
+using Dabu.Core.Imports.Formats;
 using Dabu.Core.Jobs;
 using Dabu.Core.Users;
 using Dabu.Data;
@@ -18,6 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables("DABU_");
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(FormatLibrary.Shipped);
 builder.Services.AddDabuData(DataStartup.ResolveDataDirectory);
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<PasswordConfirmation>();
