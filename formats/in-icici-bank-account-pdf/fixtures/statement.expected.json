@@ -1,0 +1,77 @@
+{
+  "format": "in-icici-bank-account-pdf",
+  "parser": "in-icici-bank-account-pdf/1",
+  "currency": "INR",
+  "password": "arju1401",
+  "header": [
+    "DATE",
+    "MODE**",
+    "PARTICULARS",
+    "DEPOSITS",
+    "WITHDRAWALS",
+    "BALANCE"
+  ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-25",
+    "opening": "50000.00",
+    "closing": "112650.50"
+  },
+  "lines": [
+    {
+      "line": 5,
+      "date": "2026-04-01",
+      "amount": "-1250.50",
+      "payee": "UPI/610100001111/Groceries/greenleaf@okexample",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:5d066079bdd5902a825e1d170c958adbc96ab78365d2929f9a8fad2a1cdf6c29#1",
+      "problem": null,
+      "balance": "48749.50"
+    },
+    {
+      "line": 6,
+      "date": "2026-04-02",
+      "amount": "85000.00",
+      "payee": "NEFT-EXMPN26092000001-EXAMPLE TECHNOLOGIES PVT LTD",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:6a27f0b3dbc209cdf2078ed52f8580b62a0937b66cb25f1085997cebcc45f5d0#1",
+      "problem": null,
+      "balance": "133749.50"
+    },
+    {
+      "line": 7,
+      "date": "2026-04-07",
+      "amount": "-22000.00",
+      "payee": "CLG/MEERA EXAMPLE/RENT",
+      "memo": "CHEQUE",
+      "reference": null,
+      "fingerprint": "row:31a640d8de9fead74702595c9de2115129ca3a3d2396b91435aa4805968ca57b#1",
+      "problem": null,
+      "balance": "111749.50"
+    },
+    {
+      "line": 8,
+      "date": "2026-04-19",
+      "amount": "-599.00",
+      "payee": "BIL/ONL/000123456/EXAMPLE TELECOM",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:8761d41a4460ea06e06b5034d9df030491188bd4ed16a4bae1e21e1d3e98e53d#1",
+      "problem": null,
+      "balance": "111150.50"
+    },
+    {
+      "line": 9,
+      "date": "2026-04-25",
+      "amount": "1500.00",
+      "payee": "MMT/IMPS/611512345678/ASHA EXAMPLE",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:140cf5904b07b1b21663e059573d8e646382f2879116cd6400aab794023dd5ae#1",
+      "problem": null,
+      "balance": "112650.50"
+    }
+  ]
+}

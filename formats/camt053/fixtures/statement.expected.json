@@ -11,46 +11,56 @@
     "Counterparty",
     "Remittance"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": "1500.00",
+    "closing": "3422.90"
+  },
   "lines": [
     {
-      "line": 21,
+      "line": 27,
       "date": "2026-04-01",
       "amount": "2875.40",
       "payee": "Example Werkgever B.V.",
       "memo": "Salaris april 2026",
       "reference": "EXMP-20260401-0001",
       "fingerprint": "ref:EXMP-20260401-0001#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
-      "line": 39,
+      "line": 45,
       "date": "2026-04-02",
       "amount": "-950.00",
       "payee": "Example Verhuur",
       "memo": "Huur april appartement 2B",
       "reference": "HUUR-0426",
       "fingerprint": "ref:HUUR-0426#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
-      "line": 56,
+      "line": 62,
       "date": "2026-04-30",
       "amount": "-2.50",
       "payee": "Kosten betaalpakket april",
       "memo": null,
       "reference": "EXMP-20260430-0099",
       "fingerprint": "ref:EXMP-20260430-0099#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
-      "line": 66,
+      "line": 72,
       "date": null,
       "amount": null,
       "payee": "Example Supermarkt",
       "memo": null,
       "reference": null,
       "fingerprint": null,
-      "problem": "The bank marks this entry as pending. Import a later statement once it is booked."
+      "problem": "The bank marks this entry as pending. Import a later statement once it is booked.",
+      "balance": null
     }
   ]
 }

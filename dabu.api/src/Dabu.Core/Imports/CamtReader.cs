@@ -43,7 +43,7 @@ public static class CamtReader
 
         var currency = statements.Select(statement => Child(statement, "Acct") is { } account ? Child(account, "Ccy")?.Value : null).FirstOrDefault(code => code is not null)
             ?? Children(statements[0], "Ntry").Select(entry => Child(entry, "Amt")?.Attribute("Ccy")?.Value).FirstOrDefault(code => code is not null);
-        return new TransactionStatement(FileFormat.Camt053, spec, currency?.Trim().ToUpperInvariant(), Header, records);
+        return new TransactionStatement(FileFormat.Camt053, spec, currency?.Trim().ToUpperInvariant(), Header, records, Balances(statements));
     }
 
     private static XDocument Load(string text)
@@ -103,6 +103,28 @@ public static class CamtReader
             "CRDT" => new TransactionRecord(lineNumber, cells, bookedOn, amount, payee, memo, reference, null),
             _ => new TransactionRecord(lineNumber, cells, bookedOn, null, payee, memo, reference, "The entry does not say whether it is a debit or a credit."),
         };
+    }
+
+    private static ReportedBalances Balances(List<XElement> statements)
+    {
+        var opening = Children(statements[0], "Bal").Select(ReadBalance).FirstOrDefault(balance => balance.Code is "OPBD" or "PRCD");
+        var closing = Children(statements[^1], "Bal").Select(ReadBalance).FirstOrDefault(balance => balance.Code is "CLBD");
+        DateOnly? from = opening.Code == "PRCD" ? opening.On?.AddDays(1) : opening.On;
+        return new ReportedBalances(from, opening.Amount, closing.On, closing.Amount);
+    }
+
+    private static (string? Code, DateOnly? On, decimal? Amount) ReadBalance(XElement balance)
+    {
+        var code = Descendant(balance, "Cd")?.Value.Trim();
+        var dateText = DateIn(Child(balance, "Dt")) ?? "";
+        DateOnly? on = DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+        var amountText = Child(balance, "Amt")?.Value.Trim() ?? "";
+        if (!LocaleNumber.TryParse(amountText, '.', out var amount))
+        {
+            return (code, on, null);
+        }
+
+        return (code, on, Child(balance, "CdtDbtInd")?.Value.Trim() == "DBIT" ? -amount : amount);
     }
 
     private static string? AccountOf(XElement statement)

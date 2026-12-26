@@ -1,0 +1,58 @@
+{
+  "format": "in-federal-bank-account",
+  "parser": "in-federal-bank-account/1",
+  "currency": "INR",
+  "header": [
+    "Date",
+    "Value Date",
+    "Particulars",
+    "Tran Type",
+    "Tran ID",
+    "Cheque Details",
+    "Withdrawals",
+    "Deposits",
+    "Balance",
+    "DR/CR"
+  ],
+  "period": {
+    "from": "2026-04-04",
+    "to": "2026-04-18",
+    "opening": "25000.00",
+    "closing": "22750.00"
+  },
+  "lines": [
+    {
+      "line": 3,
+      "date": "2026-04-04",
+      "amount": "-1500.00",
+      "payee": "TO UPI/610411114444/EXAMPLE FUEL",
+      "memo": null,
+      "reference": "S12345678",
+      "fingerprint": "ref:S12345678#1",
+      "problem": null,
+      "balance": "23500.00"
+    },
+    {
+      "line": 4,
+      "date": "2026-04-10",
+      "amount": "2250.00",
+      "payee": "BY NEFT/EXAMPLE TRAVELS REFUND",
+      "memo": null,
+      "reference": "S12345999",
+      "fingerprint": "ref:S12345999#1",
+      "problem": null,
+      "balance": "25750.00"
+    },
+    {
+      "line": 5,
+      "date": "2026-04-18",
+      "amount": "-3000.00",
+      "payee": "ATM CASH WITHDRAWAL EXAMPLE NAGAR",
+      "memo": null,
+      "reference": "S12346111",
+      "fingerprint": "ref:S12346111#1",
+      "problem": null,
+      "balance": "22750.00"
+    }
+  ]
+}

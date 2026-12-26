@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Money\currencies.csv" LogicalName="Dabu.Currencies.csv" />
     <EmbeddedResource Include="..\..\..\formats\**\format.json" LogicalName="Dabu.Formats.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

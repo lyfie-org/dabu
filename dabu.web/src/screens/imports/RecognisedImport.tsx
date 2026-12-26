@@ -6,15 +6,16 @@ type RecognisedImportProps = {
   file: UploadedFile;
   format: StatementFormat;
   account: Account;
+  password: string | null;
   onImported: (batchId: string) => void;
   onChooseColumns: (() => void) | undefined;
   onBack: () => void;
 };
 
-export function RecognisedImport({ file, format, account, onImported, onChooseColumns, onBack }: RecognisedImportProps) {
+export function RecognisedImport({ file, format, account, password, onImported, onChooseColumns, onBack }: RecognisedImportProps) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const isTable = format.file === 'table';
+  const isTable = format.file === 'table' || format.file === 'pdf';
   const wrongCurrency = file.currency !== null && file.currency !== account.currency;
   const headerIndex = isTable ? (file.guess?.headerRows ?? 1) - 1 : 0;
   const header = file.rows[headerIndex] ?? [];
@@ -30,6 +31,7 @@ export function RecognisedImport({ file, format, account, onImported, onChooseCo
         sha256: file.sha256,
         formatId: format.id,
         profileId: null,
+        password,
       });
       onImported(batch.id);
     } catch (failure) {

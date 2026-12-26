@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "in-indusind-bank-account",
+  "version": 1,
+  "name": "IndusInd Bank account statement",
+  "institution": "IndusInd Bank",
+  "country": "IN",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Date",
+      "Particulars",
+      "Chq./Ref. No",
+      "Withdrawl",
+      "Deposit",
+      "Balance"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Particulars",
+      "reference": "Chq./Ref. No",
+      "debit": "Withdrawl",
+      "credit": "Deposit",
+      "balance": "Balance"
+    }
+  }
+}

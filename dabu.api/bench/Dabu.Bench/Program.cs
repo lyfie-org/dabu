@@ -8,6 +8,7 @@ using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Ledger;
 using Dabu.Core.Money;
+using Dabu.Core.Statements;
 using Dabu.Core.Users;
 using Dabu.Data;
 using Dabu.Data.Migrations;
@@ -77,6 +78,18 @@ results.Add(await Measure.ReadAsync("Review set of 25 with matches", directory, 
 
     return pending.Waiting;
 }));
+
+var statements = services.GetRequiredService<IStatementStore>();
+for (var month = 1; month <= LedgerCheck.StatementsChecked; month++)
+{
+    var monthEnd = new Statement(Guid.CreateVersion7(), seed.HouseholdId, seed.AccountIds[0], null, null, new DateOnly(2025, month, 28), null, 0, "INR",
+        seed.UserId, DateTimeOffset.UtcNow);
+    await statements.AddAsync(monthEnd, seed.Actor, CancellationToken.None);
+}
+
+var ledgerCheck = new LedgerCheck(statements, entries, imports);
+results.Add(await Measure.ReadAsync("Reconcile an account, 12 statements", directory, 150, 30, async () =>
+    await ledgerCheck.ReconcileAsync(seed.AccountIds[0], CancellationToken.None)));
 
 Console.WriteLine();
 Console.WriteLine($"{"Measurement",-40} {"Cold ms",9} {"Warm ms",9} {"Budget ms",16}  Result");
@@ -223,7 +236,7 @@ internal static class Seed
         var rows = lines.Select((line, index) => new ImportRow(Guid.CreateVersion7(now), batch.Id, seed.HouseholdId, seed.AccountIds[0], line.LineNumber,
             line.Cells, fingerprints[index], line.BookedOn, line.MinorUnits, "INR", line.Payee, line.Memo, line.Reference,
             line.Problem is null ? ImportRowStatus.Pending : ImportRowStatus.Unreadable, line.Problem, null)).ToList();
-        return await imports.CreateBatchAsync(batch, rows, seed.Actor, CancellationToken.None);
+        return await imports.CreateBatchAsync(batch, rows, null, seed.Actor, CancellationToken.None);
     }
 
     public static Entry Expense(SeedData seed, int index)

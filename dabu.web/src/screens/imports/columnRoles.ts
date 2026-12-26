@@ -1,6 +1,6 @@
 import type { ColumnMapping } from '../../api';
 
-export type ColumnRole = 'ignore' | 'date' | 'amount' | 'direction' | 'debit' | 'credit' | 'payee' | 'memo' | 'reference';
+export type ColumnRole = 'ignore' | 'date' | 'amount' | 'direction' | 'debit' | 'credit' | 'payee' | 'memo' | 'reference' | 'balance';
 
 export const roleLabels: Record<ColumnRole, string> = {
   ignore: 'Ignore',
@@ -12,6 +12,7 @@ export const roleLabels: Record<ColumnRole, string> = {
   payee: 'Payee',
   memo: 'Note',
   reference: 'Bank reference',
+  balance: 'Balance',
 };
 
 const roleFields: Record<Exclude<ColumnRole, 'ignore'>, keyof ColumnMapping> = {
@@ -23,6 +24,7 @@ const roleFields: Record<Exclude<ColumnRole, 'ignore'>, keyof ColumnMapping> = {
   payee: 'payeeColumn',
   memo: 'memoColumn',
   reference: 'referenceColumn',
+  balance: 'balanceColumn',
 };
 
 export type MappingDraft = Omit<ColumnMapping, 'dateColumn' | 'payeeColumn'> & {
@@ -44,6 +46,7 @@ export function blankMapping(): MappingDraft {
     memoColumn: null,
     referenceColumn: null,
     directionColumn: null,
+    balanceColumn: null,
   };
 }
 

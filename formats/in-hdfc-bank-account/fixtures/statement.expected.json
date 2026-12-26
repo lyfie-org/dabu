@@ -1,6 +1,6 @@
 {
   "format": "in-hdfc-bank-account",
-  "parser": "in-hdfc-bank-account/1",
+  "parser": "in-hdfc-bank-account/2",
   "currency": "INR",
   "header": [
     " Date     ",
@@ -11,6 +11,12 @@
     "Deposit Amt.     ",
     "Closing Balance  "
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": "50000.00",
+    "closing": "70162.00"
+  },
   "lines": [
     {
       "line": 2,
@@ -20,7 +26,8 @@
       "memo": null,
       "reference": "0000610123456789",
       "fingerprint": "ref:0000610123456789#1",
-      "problem": null
+      "problem": null,
+      "balance": "48750.00"
     },
     {
       "line": 3,
@@ -30,7 +37,8 @@
       "memo": null,
       "reference": "EXMPN26091234567",
       "fingerprint": "ref:EXMPN26091234567#1",
-      "problem": null
+      "problem": null,
+      "balance": "133750.00"
     },
     {
       "line": 4,
@@ -40,7 +48,8 @@
       "memo": null,
       "reference": "0000000000004521",
       "fingerprint": "ref:0000000000004521#1",
-      "problem": null
+      "problem": null,
+      "balance": "128750.00"
     },
     {
       "line": 5,
@@ -50,7 +59,8 @@
       "memo": null,
       "reference": "0000610512345678",
       "fingerprint": "ref:0000610512345678#1",
-      "problem": null
+      "problem": null,
+      "balance": "106750.00"
     },
     {
       "line": 6,
@@ -60,7 +70,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:f54bb040347252f9425edc9ccd4cd8486247dc3ead0a57d306a1e0a28e76a667#1",
-      "problem": null
+      "problem": null,
+      "balance": "88300.00"
     },
     {
       "line": 7,
@@ -70,7 +81,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:f54bb040347252f9425edc9ccd4cd8486247dc3ead0a57d306a1e0a28e76a667#2",
-      "problem": null
+      "problem": null,
+      "balance": "69850.00"
     },
     {
       "line": 8,
@@ -80,7 +92,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:9ccff111838aa918e78421e0b281f46015f0982b375b3522faa1525f3dbc8048#1",
-      "problem": null
+      "problem": null,
+      "balance": "70162.00"
     }
   ]
 }

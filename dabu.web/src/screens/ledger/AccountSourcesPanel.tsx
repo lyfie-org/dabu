@@ -37,36 +37,38 @@ export function AccountSourcesPanel({ account }: { account: Account }) {
         {sources.imported} {sources.imported === 1 ? 'entry' : 'entries'} from statements, {sources.byHand} entered by hand.
       </p>
       {sources.batches.length > 0 && (
-        <table className="ledger-table">
-          <thead>
-            <tr>
-              <th scope="col">File</th>
-              <th scope="col">Imported</th>
-              <th scope="col" className="numeric">
-                New
-              </th>
-              <th scope="col" className="numeric">
-                Already there
-              </th>
-              <th scope="col" className="numeric">
-                Waiting
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {sources.batches.map((batch) => (
-              <tr key={batch.id}>
-                <td>
-                  <a href={`/api/v1/files/${batch.sha256}`}>{batch.fileName}</a>
-                </td>
-                <td>{formatDate(batch.createdAt.slice(0, 10), settings.dateFormat, locale)}</td>
-                <td className="numeric">{batch.added}</td>
-                <td className="numeric">{batch.duplicates}</td>
-                <td className="numeric">{batch.pending > 0 ? <Link to="/review">{batch.pending}</Link> : 0}</td>
+        <div className="table-scroll">
+          <table className="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">Imported</th>
+                <th scope="col" className="numeric">
+                  New
+                </th>
+                <th scope="col" className="numeric">
+                  Already there
+                </th>
+                <th scope="col" className="numeric">
+                  Waiting
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sources.batches.map((batch) => (
+                <tr key={batch.id}>
+                  <td>
+                    <a href={`/api/v1/files/${batch.sha256}`}>{batch.fileName}</a>
+                  </td>
+                  <td>{formatDate(batch.createdAt.slice(0, 10), settings.dateFormat, locale)}</td>
+                  <td className="numeric">{batch.added}</td>
+                  <td className="numeric">{batch.duplicates}</td>
+                  <td className="numeric">{batch.pending > 0 ? <Link to="/review">{batch.pending}</Link> : 0}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "in-icici-bank-account-pdf",
+  "version": 1,
+  "name": "ICICI Bank account statement (PDF)",
+  "institution": "ICICI Bank",
+  "country": "IN",
+  "file": "pdf",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "DATE",
+      "MODE**",
+      "PARTICULARS",
+      "DEPOSITS",
+      "WITHDRAWALS",
+      "BALANCE"
+    ],
+    "columns": {
+      "date": "DATE",
+      "payee": "PARTICULARS",
+      "memo": "MODE**",
+      "debit": "WITHDRAWALS",
+      "credit": "DEPOSITS",
+      "balance": "BALANCE"
+    },
+    "endsBefore": "Total:"
+  }
+}

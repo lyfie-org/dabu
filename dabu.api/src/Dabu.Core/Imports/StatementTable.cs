@@ -40,4 +40,6 @@ public sealed class StatementTable(FileFormat format, IReadOnlyList<string[]> ro
     }
 
     public IReadOnlyList<StatementLine> Lines(ColumnMapping mapping, Currency currency) => MappedStatement.Read(rows, mapping, currency);
+
+    public override StatementPeriod? Period(IReadOnlyList<StatementLine> lines, Currency currency) => StatementPeriod.FromRunningBalances(lines);
 }

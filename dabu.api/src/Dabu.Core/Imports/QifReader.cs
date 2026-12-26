@@ -63,7 +63,7 @@ public static class QifReader
             throw new UnreadableStatementException("This QIF file has no bank, cash or card transactions in it.");
         }
 
-        return new TransactionStatement(FileFormat.Qif, spec, null, Header, records);
+        return new TransactionStatement(FileFormat.Qif, spec, null, Header, records, ReportedBalances.None);
     }
 
     private static void AddRecord(List<TransactionRecord> records, Dictionary<char, string> fields, int lineNumber, FormatLocale locale)

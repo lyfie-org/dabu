@@ -8,7 +8,8 @@ public sealed record TableColumns(
     string? Credit = null,
     string? Direction = null,
     string? Memo = null,
-    string? Reference = null)
+    string? Reference = null,
+    string? Balance = null)
 {
-    public IEnumerable<string> Named() => new[] { Date, Payee, Amount, Debit, Credit, Direction, Memo, Reference }.OfType<string>();
+    public IEnumerable<string> Named() => new[] { Date, Payee, Amount, Debit, Credit, Direction, Memo, Reference, Balance }.OfType<string>();
 }

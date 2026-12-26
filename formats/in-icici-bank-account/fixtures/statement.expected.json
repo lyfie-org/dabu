@@ -1,6 +1,6 @@
 {
   "format": "in-icici-bank-account",
-  "parser": "in-icici-bank-account/1",
+  "parser": "in-icici-bank-account/2",
   "currency": "INR",
   "header": [
     "",
@@ -13,6 +13,12 @@
     "Deposit Amount (INR )",
     "Balance (INR )"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-19",
+    "opening": "50000.00",
+    "closing": "111150.50"
+  },
   "lines": [
     {
       "line": 6,
@@ -22,7 +28,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:d92ca7301a171be7a3861f37a1834554d19bbdd73abe668df3e0eb83f7bf1706#1",
-      "problem": null
+      "problem": null,
+      "balance": "48749.50"
     },
     {
       "line": 7,
@@ -32,7 +39,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:6a27f0b3dbc209cdf2078ed52f8580b62a0937b66cb25f1085997cebcc45f5d0#1",
-      "problem": null
+      "problem": null,
+      "balance": "133749.50"
     },
     {
       "line": 8,
@@ -42,7 +50,8 @@
       "memo": null,
       "reference": "000045",
       "fingerprint": "ref:000045#1",
-      "problem": null
+      "problem": null,
+      "balance": "111749.50"
     },
     {
       "line": 9,
@@ -52,7 +61,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:274c461f164aa7bcea3b5cba4aecac96d19cdbae0a42cb156edf0fd684a1c2dd#1",
-      "problem": null
+      "problem": null,
+      "balance": "111150.50"
     }
   ]
 }

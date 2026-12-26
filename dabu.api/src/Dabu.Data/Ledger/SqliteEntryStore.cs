@@ -164,6 +164,25 @@ internal sealed class SqliteEntryStore(SqliteDatabase database, SqliteWriter wri
         }
     }
 
+    public async Task<int> CountAccountPostingsAfterAsync(Guid accountId, DateOnly? after, CancellationToken cancellationToken)
+    {
+        var month = after is { } day ? day.Year * 100 + day.Month : 0;
+        var nextMonth = after is { } date ? new DateOnly(date.Year, date.Month, 1).AddMonths(1) : DateOnly.MinValue;
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            """
+            select
+                coalesce((
+                    select sum(postings) from posting_month
+                    where target_id = @accountId and target_kind = 'account' and month > @month), 0)
+                + coalesce((
+                    select count(*) from posting
+                    where account_id = @accountId and booked_on > @after and booked_on < @nextMonth), 0)
+            """,
+            new { accountId, month, after = after ?? DateOnly.MinValue, nextMonth },
+            cancellationToken: cancellationToken));
+    }
+
     public async Task<long> BalanceThroughAsync(Guid accountId, EntryCursor through, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken);

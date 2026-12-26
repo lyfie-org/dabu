@@ -10,6 +10,12 @@
     "Name",
     "Memo"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": null,
+    "closing": "4230.87"
+  },
   "lines": [
     {
       "line": 39,
@@ -19,7 +25,8 @@
       "memo": "APR 1 PAY",
       "reference": "202604010001",
       "fingerprint": "ref:202604010001#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 47,
@@ -29,7 +36,8 @@
       "memo": null,
       "reference": "202604030002",
       "fingerprint": "ref:202604030002#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 54,
@@ -39,7 +47,8 @@
       "memo": "APRIL RENT",
       "reference": "202604100003",
       "fingerprint": "ref:202604100003#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 63,
@@ -49,7 +58,8 @@
       "memo": null,
       "reference": "202604150004",
       "fingerprint": "ref:202604150004#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 70,
@@ -59,7 +69,8 @@
       "memo": null,
       "reference": "202604300005",
       "fingerprint": "ref:202604300005#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     }
   ]
 }

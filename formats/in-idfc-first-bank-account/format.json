@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "in-idfc-first-bank-account",
-  "version": 1,
+  "version": 2,
   "name": "IDFC FIRST Bank account statement",
   "institution": "IDFC FIRST Bank",
   "country": "IN",
@@ -25,7 +25,8 @@
       "payee": "Particulars",
       "debit": "Debit",
       "credit": "Credit",
-      "reference": "Cheque No."
+      "reference": "Cheque No.",
+      "balance": "Balance"
     },
     "spendingIsPositive": false
   }

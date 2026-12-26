@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "in-sbi-account",
-  "version": 1,
+  "version": 2,
   "name": "State Bank of India account statement",
   "institution": "State Bank of India",
   "country": "IN",
@@ -25,7 +25,8 @@
       "payee": "Description",
       "debit": "Debit",
       "credit": "Credit",
-      "memo": "Ref No./Cheque No."
+      "memo": "Ref No./Cheque No.",
+      "balance": "Balance"
     },
     "spendingIsPositive": false
   }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "in-hdfc-bank-account",
-  "version": 1,
+  "version": 2,
   "name": "HDFC Bank account statement (delimited text)",
   "institution": "HDFC Bank",
   "country": "IN",
@@ -25,7 +25,8 @@
       "payee": "Narration",
       "debit": "Withdrawal Amt.",
       "credit": "Deposit Amt.",
-      "reference": "Chq./Ref.No."
+      "reference": "Chq./Ref.No.",
+      "balance": "Closing Balance"
     },
     "spendingIsPositive": false
   }

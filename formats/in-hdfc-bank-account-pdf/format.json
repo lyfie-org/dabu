@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "in-hdfc-bank-account-pdf",
+  "version": 1,
+  "name": "HDFC Bank account statement (PDF)",
+  "institution": "HDFC Bank",
+  "country": "IN",
+  "file": "pdf",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Date",
+      "Narration",
+      "Chq./Ref.No.",
+      "Value Dt",
+      "Withdrawal Amt.",
+      "Deposit Amt.",
+      "Closing Balance"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Narration",
+      "reference": "Chq./Ref.No.",
+      "debit": "Withdrawal Amt.",
+      "credit": "Deposit Amt.",
+      "balance": "Closing Balance"
+    },
+    "endsBefore": "STATEMENT SUMMARY"
+  }
+}

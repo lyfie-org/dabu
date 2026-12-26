@@ -1,8 +1,10 @@
 using Dabu.Core.Audit;
 using Dabu.Core.Imports;
 using Dabu.Core.Ledger;
+using Dabu.Core.Statements;
 using Dabu.Data.Audit;
 using Dabu.Data.Ledger;
+using Dabu.Data.Statements;
 using Dabu.Data.Storage;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -43,7 +45,12 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
 
     public Stream OpenFile(string sha256) => blobs.OpenRead(sha256);
 
-    public Task<ImportWriteOutcome> CreateBatchAsync(ImportBatch batch, IReadOnlyList<ImportRow> rows, Actor actor, CancellationToken cancellationToken) =>
+    public Task<ImportWriteOutcome> CreateBatchAsync(
+        ImportBatch batch,
+        IReadOnlyList<ImportRow> rows,
+        Statement? statement,
+        Actor actor,
+        CancellationToken cancellationToken) =>
         writer.WriteAsync(async (connection, transaction) =>
         {
             var existingHousehold = await connection.QuerySingleOrDefaultAsync<Guid?>(
@@ -103,6 +110,11 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
                 "update import_batch set rows_added = @added, rows_duplicate = @duplicates, rows_unreadable = @unreadable where id = @Id",
                 new { batch.Id, added, duplicates, unreadable },
                 transaction);
+            if (statement is not null)
+            {
+                await SqliteStatementStore.InsertAsync(connection, transaction, statement);
+            }
+
             await AuditTrail.AppendAsync(connection, transaction, batch.CreatedAt, actor, "import.created", batch.Id.ToString());
             return ImportWriteOutcome.Done;
         }, cancellationToken);
@@ -157,6 +169,7 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
             await connection.ExecuteAsync(
                 """
                 delete from import_row where batch_id = @id and status in ('pending', 'unreadable');
+                delete from statement where batch_id = @id and not exists (select 1 from import_row where batch_id = @id);
                 delete from import_batch where id = @id and not exists (select 1 from import_row where batch_id = @id);
                 """,
                 new { id },
@@ -164,6 +177,15 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
             await AuditTrail.AppendAsync(connection, transaction, time.GetUtcNow(), actor, "import.discarded", id.ToString());
             return true;
         }, cancellationToken);
+
+    public async Task<int> PendingForAccountThroughAsync(Guid accountId, DateOnly through, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "select count(*) from import_row where account_id = @accountId and status = 'pending' and booked_on <= @through",
+            new { accountId, through },
+            cancellationToken: cancellationToken));
+    }
 
     public async Task<PendingRows> PendingAsync(Guid householdId, IReadOnlyCollection<Guid> accountIds, int limit, CancellationToken cancellationToken)
     {

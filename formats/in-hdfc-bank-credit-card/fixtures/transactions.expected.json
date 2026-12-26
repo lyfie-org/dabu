@@ -8,6 +8,7 @@
     "Amount",
     "Debit / Credit"
   ],
+  "period": null,
   "lines": [
     {
       "line": 2,
@@ -17,7 +18,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:40cc642c9decb34c8a0d4bc3cedb8659e1675a0a4231b773e2a5e39b398b6047#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 3,
@@ -27,7 +29,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:6a9a3f223864d5df797d799c56492b2010866351e85b9cb3faa9115614b4e91d#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 4,
@@ -37,7 +40,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:c5f48b959a4f6891b49aff89fdb08974a39c159321ce7eda3ce7d6facd91c3d8#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 5,
@@ -47,7 +51,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:c5f48b959a4f6891b49aff89fdb08974a39c159321ce7eda3ce7d6facd91c3d8#2",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 6,
@@ -57,7 +62,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:1af951928cf1fac365c68ff2beccfa35cd0a9ff974372c35cc46e8a15c50dd11#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 7,
@@ -67,7 +73,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:25b8f14abd65964f331e5aabf7c907204e5624d14efdc5083b4855e6a6045dfb#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     }
   ]
 }

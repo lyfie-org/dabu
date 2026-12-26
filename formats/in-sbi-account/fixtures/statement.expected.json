@@ -1,6 +1,6 @@
 {
   "format": "in-sbi-account",
-  "parser": "in-sbi-account/1",
+  "parser": "in-sbi-account/2",
   "currency": "INR",
   "header": [
     "Txn Date",
@@ -11,6 +11,12 @@
     "Credit",
     "Balance"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": "47450.00",
+    "closing": "126789.00"
+  },
   "lines": [
     {
       "line": 10,
@@ -20,7 +26,8 @@
       "memo": "TRANSFER FROM 99999999999",
       "reference": null,
       "fingerprint": "row:043cc4c0fcbbe6bc6eb76d20b34833bb294063db4c84cb94ef559a122bd2598b#1",
-      "problem": null
+      "problem": null,
+      "balance": "132450.00"
     },
     {
       "line": 11,
@@ -30,7 +37,8 @@
       "memo": "TRANSFER TO 88888888888",
       "reference": null,
       "fingerprint": "row:5ccfb68c1d3961fb9f9d56872397d576a7dba655ff441273ec57208d3252e493#1",
-      "problem": null
+      "problem": null,
+      "balance": "130140.00"
     },
     {
       "line": 12,
@@ -40,7 +48,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:9080dc8824a1cbdc870a3f48dffed1d7dac20d06d6a02750e2a19e492ca79932#1",
-      "problem": null
+      "problem": null,
+      "balance": "127140.00"
     },
     {
       "line": 13,
@@ -50,7 +59,8 @@
       "memo": "TRANSFER TO 77777777777",
       "reference": null,
       "fingerprint": "row:465bc1e08faf3fe3e72b9782f3663b4dd08d5b8f55297b260aaa2f31fe4b1f93#1",
-      "problem": null
+      "problem": null,
+      "balance": "126500.00"
     },
     {
       "line": 14,
@@ -60,7 +70,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:fcd7bcbc607d4c72a15043a04d9eb2c27799a9d8c8860574c88e875b4b2a210d#1",
-      "problem": null
+      "problem": null,
+      "balance": "126789.00"
     }
   ]
 }

@@ -16,4 +16,6 @@ public abstract class StatementFile(FileFormat format, FormatSpec? spec)
     public abstract string? Currency { get; }
 
     public abstract IReadOnlyList<StatementLine> Lines(Currency currency);
+
+    public abstract StatementPeriod? Period(IReadOnlyList<StatementLine> lines, Currency currency);
 }

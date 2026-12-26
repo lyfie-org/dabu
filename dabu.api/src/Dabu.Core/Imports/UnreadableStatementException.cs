@@ -1,3 +1,3 @@
 namespace Dabu.Core.Imports;
 
-public sealed class UnreadableStatementException(string message) : Exception(message);
+public class UnreadableStatementException(string message) : Exception(message);

@@ -1,6 +1,7 @@
 using Dabu.Api.Ledger;
 using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
+using Dabu.Core.Statements;
 
 namespace Dabu.Api.Imports;
 
@@ -83,7 +84,17 @@ public sealed record BatchView(
             batch.RowsPending);
 }
 
-public sealed record BatchDetail(BatchView Batch, IReadOnlyList<UnreadableLine> Problems);
+public sealed record BatchDetail(BatchView Batch, IReadOnlyList<UnreadableLine> Problems, StatementPeriodView? Statement);
+
+public sealed record StatementPeriodView(DateOnly? From, DateOnly To, AmountView? Opening, AmountView Closing)
+{
+    public static StatementPeriodView Of(Statement statement) =>
+        new(
+            statement.From,
+            statement.To,
+            statement.Opening is { } opening ? AmountView.From(opening, statement.Currency) : null,
+            AmountView.From(statement.Closing, statement.Currency));
+}
 
 public sealed record UnreadableLine(int LineNumber, IReadOnlyList<string> Cells, string Problem);
 

@@ -12,7 +12,8 @@ public sealed record ColumnMapping(
     int PayeeColumn,
     int? MemoColumn,
     int? ReferenceColumn,
-    int? DirectionColumn = null)
+    int? DirectionColumn = null,
+    int? BalanceColumn = null)
 {
     public string? Problem(int columnCount)
     {
@@ -36,7 +37,7 @@ public sealed record ColumnMapping(
             return "A column that says Dr or Cr goes with a single amount column.";
         }
 
-        int?[] columns = [DateColumn, AmountColumn, DebitColumn, CreditColumn, PayeeColumn, MemoColumn, ReferenceColumn, DirectionColumn];
+        int?[] columns = [DateColumn, AmountColumn, DebitColumn, CreditColumn, PayeeColumn, MemoColumn, ReferenceColumn, DirectionColumn, BalanceColumn];
         if (columns.Any(column => column is { } index && (index < 0 || index >= columnCount)))
         {
             return "One of the chosen columns is not in the file.";

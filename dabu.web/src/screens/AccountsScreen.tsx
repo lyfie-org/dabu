@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { api, type AccountKind } from '../api';
+import { api, type AccountKind, type Reconciliation } from '../api';
 import { useAppData } from '../AppData';
 import { Field } from '../components/Field';
 import { SelectField } from '../components/SelectField';
-import { today } from '../dates';
+import { formatDate, today } from '../dates';
 import { uuidv7 } from '../ids';
 import { formatAmount, parseTypedAmount } from '../money';
 
@@ -22,6 +22,27 @@ export function AccountsScreen() {
   const [adding, setAdding] = useState(data.accounts.length === 0);
   const [error, setError] = useState<string>();
   const defaultCurrency = data.settings.baseCurrency ?? 'INR';
+  const [checks, setChecks] = useState<Map<string, Reconciliation>>(new Map());
+
+  useEffect(() => {
+    api
+      .reconciliations()
+      .then((loaded) => setChecks(new Map(loaded.map((reconciliation) => [reconciliation.accountId, reconciliation]))))
+      .catch(() => setChecks(new Map()));
+  }, [data.accounts]);
+
+  function checked(accountId: string) {
+    const reconciliation = checks.get(accountId);
+    if (!reconciliation?.latest) {
+      return { text: 'Not checked', mismatch: false };
+    }
+    const date = (isoDate: string) => formatDate(isoDate, data.settings.dateFormat, data.locale);
+    if (reconciliation.latest.matches) {
+      const unverified = reconciliation.unverified === 0 ? '' : ` · ${reconciliation.unverified} unverified`;
+      return { text: `Matches statement to ${date(reconciliation.latest.to)}${unverified}`, mismatch: false };
+    }
+    return { text: `Differs from statement of ${date(reconciliation.latest.to)}`, mismatch: true };
+  }
 
   async function addAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,6 +129,7 @@ export function AccountsScreen() {
             <tr>
               <th scope="col">Account</th>
               <th scope="col">Kind</th>
+              <th scope="col">Checked</th>
               <th scope="col" className="numeric">
                 Balance
               </th>
@@ -122,6 +144,9 @@ export function AccountsScreen() {
                   {account.closed && <span className="badge">Closed</span>}
                 </td>
                 <td>{kindLabels[account.kind]}</td>
+                <td className={checked(account.id).mismatch ? 'checked-cell mismatch' : 'checked-cell'}>
+                  {account.closed ? '' : checked(account.id).text}
+                </td>
                 <td className="numeric amount">{formatAmount(account.balances[0]?.amount ?? '0', account.currency, data.locale)}</td>
               </tr>
             ))}

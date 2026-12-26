@@ -171,6 +171,13 @@ batch=$(json -H 'Content-Type: application/json' \
 [[ $batch == *'"added":5,"duplicates":0,"unreadable":0'* ]] || fail "import in a known layout"
 pass
 
+step "A closing balance is checked against the ledger"
+check=$(json -H 'Content-Type: application/json' \
+    -d "{\"id\":\"$(cat /proc/sys/kernel/random/uuid)\",\"on\":\"$(date -u +%Y-%m-%d)\",\"closing\":\"879.50\"}" \
+    "$base/api/v1/accounts/$account/statements")
+[[ $check == *'"matches":true'* ]] || fail "the closing balance does not match the ledger"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass

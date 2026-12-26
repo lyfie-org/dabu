@@ -10,6 +10,12 @@
     "Name",
     "Memo"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": null,
+    "closing": "-4826.45"
+  },
   "lines": [
     {
       "line": 22,
@@ -19,7 +25,8 @@
       "memo": null,
       "reference": "CC2026040201",
       "fingerprint": "ref:CC2026040201#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 29,
@@ -29,7 +36,8 @@
       "memo": "PUNE IN",
       "reference": "CC2026040902",
       "fingerprint": "ref:CC2026040902#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 37,
@@ -39,7 +47,8 @@
       "memo": null,
       "reference": "CC2026041503",
       "fingerprint": "ref:CC2026041503#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     }
   ]
 }

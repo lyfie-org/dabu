@@ -46,9 +46,22 @@ public static partial class Mt940Reader
             throw new UnreadableStatementException("This MT940 file has no statement lines in it.");
         }
 
-        var opening = fields.FirstOrDefault(field => field.Tag is "60F" or "60M");
-        var currency = opening is not null && OpeningBalance().Match(opening.Value) is { Success: true } balance ? balance.Groups["currency"].Value : null;
-        return new TransactionStatement(FileFormat.Mt940, spec, currency, Header, records);
+        var opening = Balance(fields.FirstOrDefault(field => field.Tag is "60F" or "60M"));
+        var closing = Balance(fields.LastOrDefault(field => field.Tag is "62F" or "62M"));
+        var balances = new ReportedBalances(opening.On?.AddDays(1), opening.Amount, closing.On, closing.Amount);
+        return new TransactionStatement(FileFormat.Mt940, spec, opening.Currency ?? closing.Currency, Header, records, balances);
+    }
+
+    private static (DateOnly? On, string? Currency, decimal? Amount) Balance(Field? field)
+    {
+        if (field is null || BalancePattern().Match(field.Value) is not { Success: true } balance)
+        {
+            return (null, null, null);
+        }
+
+        DateOnly? on = DateOnly.TryParseExact(balance.Groups["date"].Value, "yyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+        decimal? amount = LocaleNumber.TryParse(balance.Groups["amount"].Value, ',', out var value) ? (balance.Groups["mark"].Value == "D" ? -value : value) : null;
+        return (on, balance.Groups["currency"].Value, amount);
     }
 
     private static TransactionRecord ReadLine(Field field, string information)
@@ -199,8 +212,8 @@ public static partial class Mt940Reader
     [GeneratedRegex(@"^(?<value>\d{6})(?<entry>\d{4})?(?<mark>RC|RD|C|D)[A-Z]?(?<amount>\d{1,12},\d{0,2})[NSF][A-Z0-9]{3}(?<customer>[^/\n]{0,16}?)(//(?<bank>[^\n]{0,16}))?(\n|$)")]
     private static partial Regex StatementLinePattern();
 
-    [GeneratedRegex(@"^[CD](?<date>\d{6})(?<currency>[A-Z]{3})")]
-    private static partial Regex OpeningBalance();
+    [GeneratedRegex(@"^(?<mark>[CD])(?<date>\d{6})(?<currency>[A-Z]{3})(?<amount>\d{1,15},\d{0,2})")]
+    private static partial Regex BalancePattern();
 
     [GeneratedRegex(@"(?<keyword>EREF|KREF|MREF|CRED|DEBT|SVWZ|ABWA|ABWE)\+")]
     private static partial Regex SepaKeyword();

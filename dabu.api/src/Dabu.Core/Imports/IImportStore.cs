@@ -1,5 +1,6 @@
 using Dabu.Core.Audit;
 using Dabu.Core.Ledger;
+using Dabu.Core.Statements;
 
 namespace Dabu.Core.Imports;
 
@@ -11,7 +12,14 @@ public interface IImportStore
 
     Stream OpenFile(string sha256);
 
-    Task<ImportWriteOutcome> CreateBatchAsync(ImportBatch batch, IReadOnlyList<ImportRow> rows, Actor actor, CancellationToken cancellationToken);
+    Task<ImportWriteOutcome> CreateBatchAsync(
+        ImportBatch batch,
+        IReadOnlyList<ImportRow> rows,
+        Statement? statement,
+        Actor actor,
+        CancellationToken cancellationToken);
+
+    Task<int> PendingForAccountThroughAsync(Guid accountId, DateOnly through, CancellationToken cancellationToken);
 
     Task<ImportBatch?> FindBatchAsync(Guid householdId, Guid id, CancellationToken cancellationToken);
 

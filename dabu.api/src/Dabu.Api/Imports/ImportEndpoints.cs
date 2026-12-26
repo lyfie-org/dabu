@@ -5,6 +5,7 @@ using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Ledger;
 using Dabu.Core.Money;
+using Dabu.Core.Statements;
 using Dabu.Core.Users;
 
 namespace Dabu.Api.Imports;
@@ -55,7 +56,11 @@ public static class ImportEndpoints
         StatementFile statement;
         try
         {
-            statement = formats.Read(content);
+            statement = formats.Read(content, PasswordFrom(context));
+        }
+        catch (PasswordRequiredException exception)
+        {
+            return PasswordProblem(exception);
         }
         catch (UnreadableStatementException exception)
         {
@@ -105,7 +110,17 @@ public static class ImportEndpoints
             return Results.NotFound();
         }
 
-        if (await ReadStatementAsync(file, imports, formats, cancellationToken) is not StatementTable table)
+        StatementFile statement;
+        try
+        {
+            statement = await ReadStatementAsync(file, PasswordFrom(context), imports, formats, cancellationToken);
+        }
+        catch (PasswordRequiredException exception)
+        {
+            return PasswordProblem(exception);
+        }
+
+        if (statement is not StatementTable table)
         {
             return Results.Problem(
                 $"Dabu already reads {file.Format.ToString().ToUpperInvariant()} files, so there is no layout to share.",
@@ -144,7 +159,16 @@ public static class ImportEndpoints
             return Results.Problem("Upload the file again; Dabu no longer has it.", statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var statement = await ReadStatementAsync(file, imports, formats, cancellationToken);
+        StatementFile statement;
+        try
+        {
+            statement = await ReadStatementAsync(file, request.Password, imports, formats, cancellationToken);
+        }
+        catch (PasswordRequiredException exception)
+        {
+            return PasswordProblem(exception);
+        }
+
         if (statement.Currency is { } fileCurrency && fileCurrency != account.Currency)
         {
             return Results.Problem(
@@ -152,7 +176,8 @@ public static class ImportEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var reading = Plan(request, statement, Currencies.Find(account.Currency), out var problem);
+        var currency = Currencies.Find(account.Currency);
+        var reading = Plan(request, statement, currency, out var problem);
         if (reading is null)
         {
             return Results.Problem(problem, statusCode: StatusCodes.Status400BadRequest);
@@ -190,8 +215,14 @@ public static class ImportEndpoints
                 line.Problem,
                 null))
             .ToList();
+        var period = statement.Period(lines, currency);
+        var checkedStatement = period is null
+            ? null
+            : new Statement(
+                Guid.CreateVersion7(now), user.HouseholdId, account.Id, batch.Id, period.From, period.To, period.Opening, period.Closing,
+                account.Currency, user.Id, now);
 
-        var outcome = await imports.CreateBatchAsync(batch, rows, Actors.From(context), cancellationToken);
+        var outcome = await imports.CreateBatchAsync(batch, rows, checkedStatement, Actors.From(context), cancellationToken);
         if (outcome == ImportWriteOutcome.Stale)
         {
             return Results.Problem("That import id is already in use.", statusCode: StatusCodes.Status409Conflict);
@@ -222,6 +253,7 @@ public static class ImportEndpoints
         IUserStore users,
         IAccountStore accounts,
         IImportStore imports,
+        IStatementStore statements,
         CancellationToken cancellationToken)
     {
         var batch = await VisibleBatchAsync(id, context, users, accounts, imports, cancellationToken);
@@ -231,9 +263,11 @@ public static class ImportEndpoints
         }
 
         var problems = await imports.UnreadableRowsAsync(id, cancellationToken);
+        var statement = await statements.ForBatchAsync(id, cancellationToken);
         return Results.Ok(new BatchDetail(
             BatchView.From(batch),
-            problems.Select(row => new UnreadableLine(row.LineNumber, row.Cells, row.Problem!)).ToList()));
+            problems.Select(row => new UnreadableLine(row.LineNumber, row.Cells, row.Problem!)).ToList(),
+            statement is null ? null : StatementPeriodView.Of(statement)));
     }
 
     private static async Task<IResult> DiscardImport(
@@ -335,7 +369,20 @@ public static class ImportEndpoints
         return new Reading(table.Lines(mapping, currency), MappedStatement.Parser, mapping, table.HeaderFor(mapping));
     }
 
-    private static async Task<StatementFile> ReadStatementAsync(EvidenceFile file, IImportStore imports, FormatLibrary formats, CancellationToken cancellationToken)
+    private static string? PasswordFrom(HttpContext context) => context.Request.Headers["X-Statement-Password"].FirstOrDefault();
+
+    private static IResult PasswordProblem(PasswordRequiredException exception) =>
+        Results.Problem(
+            exception.Message,
+            statusCode: StatusCodes.Status400BadRequest,
+            extensions: new Dictionary<string, object?> { ["passwordRequired"] = true });
+
+    private static async Task<StatementFile> ReadStatementAsync(
+        EvidenceFile file,
+        string? password,
+        IImportStore imports,
+        FormatLibrary formats,
+        CancellationToken cancellationToken)
     {
         var content = new byte[file.Size];
         await using (var stream = imports.OpenFile(file.Sha256))
@@ -343,7 +390,7 @@ public static class ImportEndpoints
             await stream.ReadExactlyAsync(content, cancellationToken);
         }
 
-        return formats.Read(content);
+        return formats.Read(content, password);
     }
 
     private static string ContentType(FileFormat format) => format switch

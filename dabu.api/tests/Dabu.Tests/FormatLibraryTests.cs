@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Money;
@@ -61,7 +62,7 @@ public sealed class FormatLibraryTests
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
         try
         {
-            var actual = Read(path, expected.Currency);
+            var actual = Read(path, expected.Currency, expected.Password);
             var json = JsonSerializer.Serialize(actual, GoldenJson) + "\n";
             if (Environment.GetEnvironmentVariable("DABU_UPDATE_GOLDENS") == "1")
             {
@@ -78,18 +79,18 @@ public sealed class FormatLibraryTests
     }
 
     [Fact]
-    public void EachTableFixtureMatchesOnlyItsOwnFormat()
+    public void EachTableOrPdfFixtureMatchesOnlyItsOwnFormat()
     {
-        var tables = FormatLibrary.Shipped.Formats.Where(format => format.File == FormatKind.Table).ToList();
         foreach (var fixture in FormatFixtures.Files())
         {
-            if (FormatLibrary.Shipped.Read(File.ReadAllBytes(fixture)) is not StatementTable table)
+            var password = JsonSerializer.Deserialize<Golden>(File.ReadAllText(FormatFixtures.ExpectedFor(fixture)), GoldenJson)!.Password;
+            if (FormatLibrary.Shipped.Read(File.ReadAllBytes(fixture), password) is not StatementTable table)
             {
                 continue;
             }
 
-            var matching = tables
-                .Where(format => table.Rows.Take(30).Any(row => format.Table!.FirstColumnOfHeader(row) is not null))
+            var matching = FormatLibrary.Shipped.Formats
+                .Where(format => format.File == table.Spec!.File && table.Rows.Take(30).Any(row => format.Table!.FirstColumnOfHeader(row) is not null))
                 .Select(format => format.Id)
                 .ToList();
             Assert.Equal([table.Spec!.Id], matching);
@@ -133,9 +134,9 @@ public sealed class FormatLibraryTests
         Assert.Throws<InvalidDataException>(() => FormatLibrary.Parse(unknown));
     }
 
-    private static Golden Read(string path, string currencyCode)
+    private static Golden Read(string path, string currencyCode, string? password)
     {
-        var statement = FormatLibrary.Shipped.Read(File.ReadAllBytes(path));
+        var statement = FormatLibrary.Shipped.Read(File.ReadAllBytes(path), password);
         var currency = Currencies.Find(currencyCode);
         if (statement.Currency is { } fileCurrency)
         {
@@ -144,11 +145,20 @@ public sealed class FormatLibraryTests
 
         var lines = statement.Lines(currency);
         var fingerprints = Fingerprints.Of(lines);
+        var period = statement.Period(lines, currency);
         return new Golden(
             statement.Spec!.Id,
             statement.Spec.Parser,
             currencyCode,
+            password,
             statement.Header,
+            period is null
+                ? null
+                : new GoldenPeriod(
+                    period.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    period.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    period.Opening is { } opening ? MinorUnits.Format(opening, currency) : null,
+                    MinorUnits.Format(period.Closing, currency)),
             lines.Select((line, index) => new GoldenLine(
                     line.LineNumber,
                     line.BookedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -157,11 +167,21 @@ public sealed class FormatLibraryTests
                     line.Memo,
                     line.Reference,
                     fingerprints[index],
-                    line.Problem))
+                    line.Problem,
+                    line.Balance is { } balance ? MinorUnits.Format(balance, currency) : null))
                 .ToList());
     }
 
-    private sealed record Golden(string Format, string Parser, string Currency, IReadOnlyList<string> Header, IReadOnlyList<GoldenLine> Lines);
+    private sealed record Golden(
+        string Format,
+        string Parser,
+        string Currency,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Password,
+        IReadOnlyList<string> Header,
+        GoldenPeriod? Period,
+        IReadOnlyList<GoldenLine> Lines);
+
+    private sealed record GoldenPeriod(string? From, string To, string? Opening, string Closing);
 
     private sealed record GoldenLine(
         int Line,
@@ -171,5 +191,6 @@ public sealed class FormatLibraryTests
         string? Memo,
         string? Reference,
         string? Fingerprint,
-        string? Problem);
+        string? Problem,
+        string? Balance);
 }

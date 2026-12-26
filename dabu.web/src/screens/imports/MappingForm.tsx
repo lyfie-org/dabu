@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type MouseEvent } from 'react';
 import { api, type Account, type DateOrder, type ImportProfile, type UploadedFile } from '../../api';
 import { uuidv7 } from '../../ids';
 import { assignRole, completeMapping, fitsColumns, roleLabels, roleOf, type ColumnRole, type MappingDraft } from './columnRoles';
@@ -14,11 +14,12 @@ type MappingFormProps = {
   account: Account;
   initial: MappingDraft;
   profiles: ImportProfile[];
+  password: string | null;
   onImported: (batchId: string) => void;
   onBack: () => void;
 };
 
-export function MappingForm({ file, account, initial, profiles, onImported, onBack }: MappingFormProps) {
+export function MappingForm({ file, account, initial, profiles, password, onImported, onBack }: MappingFormProps) {
   const [mapping, setMapping] = useState(initial);
   const [profileId, setProfileId] = useState('');
   const [profileName, setProfileName] = useState('');
@@ -34,6 +35,19 @@ export function MappingForm({ file, account, initial, profiles, onImported, onBa
     const profile = profiles.find((candidate) => candidate.id === id);
     if (profile) {
       setMapping(profile.mapping);
+    }
+  }
+
+  async function downloadScrambled(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    try {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await api.scrambledCopy(file.sha256, password));
+      link.download = `${file.name.replace(/\.[^.]+$/, '')}-scrambled.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
     }
   }
 
@@ -56,6 +70,7 @@ export function MappingForm({ file, account, initial, profiles, onImported, onBa
         sha256: file.sha256,
         mapping: complete.mapping,
         profileId: savedProfileId,
+        password,
       });
       onImported(batch.id);
     } catch (failure) {
@@ -76,7 +91,7 @@ export function MappingForm({ file, account, initial, profiles, onImported, onBa
       {!file.recognised && (
         <p className="faint">
           Dabu does not know this layout yet. To help add it, share a{' '}
-          <a href={`/api/v1/files/${file.sha256}/scrambled`} download>
+          <a href={`/api/v1/files/${file.sha256}/scrambled`} download onClick={password ? downloadScrambled : undefined}>
             scrambled copy
           </a>
           : names and numbers are replaced with random ones, while dates and column names stay. Look through it before you share it.

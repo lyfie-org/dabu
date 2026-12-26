@@ -9,7 +9,8 @@ public sealed record ImportRequest(
     [Required, RegularExpression("^[0-9a-f]{64}$", ErrorMessage = "Use the file's sha256 from the upload.")] string Sha256,
     [StringLength(64)] string? FormatId,
     ColumnMapping? Mapping,
-    Guid? ProfileId);
+    Guid? ProfileId,
+    [StringLength(200)] string? Password);
 
 public sealed record ProfileRequest([Required, StringLength(64, MinimumLength = 1)] string Name, [Required] ColumnMapping Mapping);
 

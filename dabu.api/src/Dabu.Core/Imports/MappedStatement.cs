@@ -59,6 +59,7 @@ public static partial class MappedStatement
         }
 
         var minorUnits = amount.MinorUnits is { } value && mapping.NegateAmounts ? -value : amount.MinorUnits;
+        var balance = ReadBalance(cells, mapping, currency);
         return new StatementLine(
             lineNumber,
             cells,
@@ -67,7 +68,8 @@ public static partial class MappedStatement
             Clean(Cell(cells, mapping.PayeeColumn)),
             mapping.MemoColumn is { } memo ? Clean(Cell(cells, memo)) : null,
             mapping.ReferenceColumn is { } reference ? CleanReference(Cell(cells, reference)) : null,
-            problem);
+            problem,
+            problem is null ? balance : null);
     }
 
     private static (long? MinorUnits, string? Problem) ReadAmount(string[] cells, ColumnMapping mapping, Currency currency)
@@ -119,6 +121,16 @@ public static partial class MappedStatement
             ({ }, { }) => (null, "Both money out and money in have an amount."),
             _ => (debit ?? credit, null),
         };
+    }
+
+    private static long? ReadBalance(string[] cells, ColumnMapping mapping, Currency currency)
+    {
+        if (mapping.BalanceColumn is not { } column || !AmountText.TryParse(Cell(cells, column), mapping.DecimalComma, currency, out var balance))
+        {
+            return null;
+        }
+
+        return mapping.NegateAmounts ? -balance : balance;
     }
 
     private static (long? MinorUnits, string? Problem) WithDirection(long magnitude, string direction)

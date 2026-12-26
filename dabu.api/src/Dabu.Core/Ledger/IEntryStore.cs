@@ -27,6 +27,8 @@ public interface IEntryStore
 
     Task<long> BalanceThroughAsync(Guid accountId, EntryCursor through, CancellationToken cancellationToken);
 
+    Task<int> CountAccountPostingsAfterAsync(Guid accountId, DateOnly? after, CancellationToken cancellationToken);
+
     Task<EntryWriteOutcome> UpdateAsync(Entry entry, int expectedRevision, Actor actor, CancellationToken cancellationToken);
 
     Task<EntryWriteOutcome> DeleteAsync(Guid householdId, Guid id, int expectedRevision, Actor actor, CancellationToken cancellationToken);

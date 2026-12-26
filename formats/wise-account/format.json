@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wise-account",
-  "version": 1,
+  "version": 2,
   "name": "Wise account statement",
   "institution": "Wise",
   "file": "table",
@@ -36,7 +36,8 @@
       "payee": "Description",
       "amount": "Amount",
       "memo": "Payment Reference",
-      "reference": "TransferWise ID"
+      "reference": "TransferWise ID",
+      "balance": "Running Balance"
     },
     "spendingIsPositive": false
   }

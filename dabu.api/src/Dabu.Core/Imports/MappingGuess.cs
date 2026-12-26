@@ -4,7 +4,7 @@ namespace Dabu.Core.Imports;
 
 public static class MappingGuess
 {
-    private const int RowsToSearch = 30;
+    private const int RowsToSearch = 60;
 
     private static readonly string[] DateWords = ["transaction date", "txn date", "tran date", "posting date", "booking date", "date"];
     private static readonly string[] AmountWords = ["amount"];

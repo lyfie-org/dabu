@@ -1,6 +1,6 @@
 {
   "format": "in-kotak-bank-account",
-  "parser": "in-kotak-bank-account/1",
+  "parser": "in-kotak-bank-account/2",
   "currency": "INR",
   "header": [
     "Sl. No.",
@@ -12,6 +12,12 @@
     "Balance",
     "Dr / Cr"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-21",
+    "opening": "20000.00",
+    "closing": "62601.50"
+  },
   "lines": [
     {
       "line": 2,
@@ -21,7 +27,8 @@
       "memo": null,
       "reference": "UPI-610111111111",
       "fingerprint": "ref:UPI-610111111111#1",
-      "problem": null
+      "problem": null,
+      "balance": "19550.00"
     },
     {
       "line": 3,
@@ -31,7 +38,8 @@
       "memo": null,
       "reference": "EXMPN26091000001",
       "fingerprint": "ref:EXMPN26091000001#1",
-      "problem": null
+      "problem": null,
+      "balance": "89550.00"
     },
     {
       "line": 4,
@@ -41,7 +49,8 @@
       "memo": null,
       "reference": "UPI-610711111111",
       "fingerprint": "ref:UPI-610711111111#1",
-      "problem": null
+      "problem": null,
+      "balance": "90750.00"
     },
     {
       "line": 5,
@@ -51,7 +60,8 @@
       "memo": null,
       "reference": "MB-150426101112",
       "fingerprint": "ref:MB-150426101112#1",
-      "problem": null
+      "problem": null,
+      "balance": "65750.00"
     },
     {
       "line": 6,
@@ -61,7 +71,8 @@
       "memo": null,
       "reference": "PCD-210426",
       "fingerprint": "ref:PCD-210426#1",
-      "problem": null
+      "problem": null,
+      "balance": "62601.50"
     }
   ]
 }

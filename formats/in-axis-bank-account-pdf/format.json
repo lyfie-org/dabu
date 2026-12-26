@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "in-axis-bank-account-pdf",
+  "version": 1,
+  "name": "Axis Bank account statement (PDF)",
+  "institution": "Axis Bank",
+  "country": "IN",
+  "file": "pdf",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Tran Date",
+      "Chq No",
+      "Particulars",
+      "Debit",
+      "Credit",
+      "Balance",
+      "Init. Br"
+    ],
+    "columns": {
+      "date": "Tran Date",
+      "payee": "Particulars",
+      "reference": "Chq No",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance"
+    },
+    "endsBefore": "CLOSING BALANCE"
+  }
+}

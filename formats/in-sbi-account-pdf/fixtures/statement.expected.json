@@ -1,0 +1,77 @@
+{
+  "format": "in-sbi-account-pdf",
+  "parser": "in-sbi-account-pdf/1",
+  "currency": "INR",
+  "header": [
+    "Txn Date",
+    "Value Date",
+    "Description",
+    "Ref No./Cheque No.",
+    "Debit",
+    "Credit",
+    "Balance"
+  ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": "47450.00",
+    "closing": "126789.00"
+  },
+  "lines": [
+    {
+      "line": 6,
+      "date": "2026-04-01",
+      "amount": "85000.00",
+      "payee": "BY TRANSFER-NEFT*EXMP0001234* EXAMPLE TECHNOLOGIES",
+      "memo": "TRANSFER FROM 99999",
+      "reference": null,
+      "fingerprint": "row:f6f0514b2a45a0131d8b987aa30fa057e702b394e749d70f295d35dbf9880e5b#1",
+      "problem": null,
+      "balance": "132450.00"
+    },
+    {
+      "line": 7,
+      "date": "2026-04-02",
+      "amount": "-2310.00",
+      "payee": "TO TRANSFER-UPI/DR/610298765432/CI TY POWER/power@example",
+      "memo": "TRANSFER TO 88888",
+      "reference": null,
+      "fingerprint": "row:59199c17ef6cfd9789c4b1e5183e08138b8c452890cf7cd4a6e73e8a5ee7371f#1",
+      "problem": null,
+      "balance": "130140.00"
+    },
+    {
+      "line": 8,
+      "date": "2026-04-04",
+      "amount": "-3000.00",
+      "payee": "ATM WDL-ATM CASH 1234 PUNE",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:f19589364ec5ce577c8c461e0acce702b8b680b1d37341bc882a54c81457b7f4#1",
+      "problem": null,
+      "balance": "127140.00"
+    },
+    {
+      "line": 9,
+      "date": "2026-04-09",
+      "amount": "-640.00",
+      "payee": "TO TRANSFER-UPI/DR/610912345678/R AVI KUMAR/dinner",
+      "memo": "TRANSFER TO 77777",
+      "reference": null,
+      "fingerprint": "row:c06be13a97354a047f6ec8b67959160875f2404f28d3f9835878d818e8c85d3a#1",
+      "problem": null,
+      "balance": "126500.00"
+    },
+    {
+      "line": 10,
+      "date": "2026-04-30",
+      "amount": "289.00",
+      "payee": "CREDIT INTEREST",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:fcd7bcbc607d4c72a15043a04d9eb2c27799a9d8c8860574c88e875b4b2a210d#1",
+      "problem": null,
+      "balance": "126789.00"
+    }
+  ]
+}

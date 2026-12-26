@@ -1,6 +1,6 @@
 {
   "format": "in-axis-bank-account",
-  "parser": "in-axis-bank-account/1",
+  "parser": "in-axis-bank-account/2",
   "currency": "INR",
   "header": [
     "Tran Date",
@@ -11,6 +11,12 @@
     "BAL",
     "SOL"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-28",
+    "opening": "25000.00",
+    "closing": "63862.00"
+  },
   "lines": [
     {
       "line": 8,
@@ -20,7 +26,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:2b8cae9064c21d58bbc40d2251c3f6856b7602421385bd02a278ac576448da7f#1",
-      "problem": null
+      "problem": null,
+      "balance": "24820.00"
     },
     {
       "line": 9,
@@ -30,7 +37,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:05a6eea8cabbf6f525aae9c2cf7ada928d46125e12243c78d08944814371e499#1",
-      "problem": null
+      "problem": null,
+      "balance": "86820.00"
     },
     {
       "line": 10,
@@ -40,7 +48,8 @@
       "memo": null,
       "reference": "104521",
       "fingerprint": "ref:104521#1",
-      "problem": null
+      "problem": null,
+      "balance": "64820.00"
     },
     {
       "line": 11,
@@ -50,7 +59,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:7ae34ed1d6c07103900fc4a33b65e9ea61176a3c420ae846c1d12f0024c48f8f#1",
-      "problem": null
+      "problem": null,
+      "balance": "63921.00"
     },
     {
       "line": 12,
@@ -60,7 +70,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:e4af318eafc4a4c98a17ceb9a6bd8d6bad30d9dabcb550f017c27f27ba63a527#1",
-      "problem": null
+      "problem": null,
+      "balance": "63862.00"
     }
   ]
 }

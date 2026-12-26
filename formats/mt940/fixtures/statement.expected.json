@@ -9,6 +9,12 @@
     "Bank reference",
     "Information"
   ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": "1840.25",
+    "closing": "3332.45"
+  },
   "lines": [
     {
       "line": 6,
@@ -18,7 +24,8 @@
       "memo": "Gehalt April 2026",
       "reference": "GEHALT-2026-04",
       "fingerprint": "ref:GEHALT-2026-04#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 8,
@@ -28,7 +35,8 @@
       "memo": "Strom April Kundennr 12345",
       "reference": "KD-12345",
       "fingerprint": "ref:KD-12345#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 10,
@@ -38,7 +46,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:094ed6a875098e84ce0bee04fdd5d1cb69446e1441b54acb243e117df64a4523#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 12,
@@ -48,7 +57,8 @@
       "memo": "Strom April zurueck",
       "reference": "0415-0004",
       "fingerprint": "ref:0415-0004#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     }
   ]
 }

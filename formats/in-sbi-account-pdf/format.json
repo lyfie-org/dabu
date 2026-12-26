@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "in-sbi-account-pdf",
+  "version": 1,
+  "name": "State Bank of India account statement (PDF)",
+  "institution": "State Bank of India",
+  "country": "IN",
+  "file": "pdf",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Txn Date",
+      "Value Date",
+      "Description",
+      "Ref No./Cheque No.",
+      "Debit",
+      "Credit",
+      "Balance"
+    ],
+    "columns": {
+      "date": "Txn Date",
+      "payee": "Description",
+      "memo": "Ref No./Cheque No.",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance"
+    }
+  }
+}

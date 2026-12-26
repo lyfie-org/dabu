@@ -1,0 +1,66 @@
+{
+  "format": "in-yes-bank-account",
+  "parser": "in-yes-bank-account/1",
+  "currency": "INR",
+  "header": [
+    "Transaction Date",
+    "Value Date",
+    "Cheque Number",
+    "Description",
+    "Withdrawals",
+    "Deposits",
+    "Running Balance"
+  ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-22",
+    "opening": "15000.00",
+    "closing": "42420.00"
+  },
+  "lines": [
+    {
+      "line": 5,
+      "date": "2026-04-01",
+      "amount": "-85.00",
+      "payee": "UPI/610100002222/EXAMPLE BAKERY/Payment",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:7dc6637e412e2091a273faee5513fc30591f7a8a9750a857815b480f5cade84e#1",
+      "problem": null,
+      "balance": "14915.00"
+    },
+    {
+      "line": 6,
+      "date": "2026-04-03",
+      "amount": "32000.00",
+      "payee": "NEFT CR EXAMPLE CONSULTING LLP INV 0042",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:ad36a4bcf500b65abfe3486c7185140e8713e6b47a60dc1801683352f7f0364c#1",
+      "problem": null,
+      "balance": "46915.00"
+    },
+    {
+      "line": 7,
+      "date": "2026-04-08",
+      "amount": "-295.00",
+      "payee": "CHQ DEPOSIT RETURNED CHARGES",
+      "memo": null,
+      "reference": "000117",
+      "fingerprint": "ref:000117#1",
+      "problem": null,
+      "balance": "46620.00"
+    },
+    {
+      "line": 8,
+      "date": "2026-04-22",
+      "amount": "-4200.00",
+      "payee": "ACH D- EXAMPLE INSURANCE PREMIUM",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:26ab101273899cb162a05b3be5b3b98becc4a9f466337d7222dbf8e393bc4a55#1",
+      "problem": null,
+      "balance": "42420.00"
+    }
+  ]
+}

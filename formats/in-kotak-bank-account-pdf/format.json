@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "in-kotak-bank-account-pdf",
+  "version": 1,
+  "name": "Kotak Mahindra Bank account statement (PDF)",
+  "institution": "Kotak Mahindra Bank",
+  "country": "IN",
+  "file": "pdf",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Date",
+      "Narration",
+      "Chq/Ref No",
+      "Withdrawal (Dr)",
+      "Deposit (Cr)",
+      "Balance"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Narration",
+      "reference": "Chq/Ref No",
+      "debit": "Withdrawal (Dr)",
+      "credit": "Deposit (Cr)",
+      "balance": "Balance"
+    }
+  }
+}

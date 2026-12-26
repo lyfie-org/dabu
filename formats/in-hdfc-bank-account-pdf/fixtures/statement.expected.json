@@ -1,0 +1,99 @@
+{
+  "format": "in-hdfc-bank-account-pdf",
+  "parser": "in-hdfc-bank-account-pdf/1",
+  "currency": "INR",
+  "header": [
+    "Date",
+    "Narration",
+    "Chq./Ref.No.",
+    "Value Dt",
+    "Withdrawal Amt.",
+    "Deposit Amt.",
+    "Closing Balance"
+  ],
+  "period": {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "opening": "50000.00",
+    "closing": "87971.50"
+  },
+  "lines": [
+    {
+      "line": 6,
+      "date": "2026-04-01",
+      "amount": "-1250.00",
+      "payee": "UPI-GREEN LEAF GROCERS-GREENLEAF@ OKEXAMPLE-GROCERIES",
+      "memo": null,
+      "reference": "610123456789",
+      "fingerprint": "ref:610123456789#1",
+      "problem": null,
+      "balance": "48750.00"
+    },
+    {
+      "line": 7,
+      "date": "2026-04-01",
+      "amount": "85000.00",
+      "payee": "NEFT CR-EXMP0001234-EXAMPLE TECHNOLOGIES PVT LTD-SALARY APR",
+      "memo": null,
+      "reference": "N09126000123 4",
+      "fingerprint": "ref:N09126000123 4#1",
+      "problem": null,
+      "balance": "133750.00"
+    },
+    {
+      "line": 8,
+      "date": "2026-04-03",
+      "amount": "-5000.00",
+      "payee": "ATW-512345XXXXXX6789-S1AN0123 -PUNE",
+      "memo": null,
+      "reference": "000000004521",
+      "fingerprint": "ref:000000004521#1",
+      "problem": null,
+      "balance": "128750.00"
+    },
+    {
+      "line": 9,
+      "date": "2026-04-05",
+      "amount": "-22000.00",
+      "payee": "IMPS-610512345678-MEERA EXAMPLE-RENT APRIL",
+      "memo": null,
+      "reference": "610512345678",
+      "fingerprint": "ref:610512345678#1",
+      "problem": null,
+      "balance": "106750.00"
+    },
+    {
+      "line": 10,
+      "date": "2026-04-10",
+      "amount": "-18450.00",
+      "payee": "EXAMPLE CARD AUTOPAY SI-TAD",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:c0f5686cfd303982839be5a4eeeb14fcd1537a5426e1cf52598c3f3557957711#1",
+      "problem": null,
+      "balance": "88300.00"
+    },
+    {
+      "line": 11,
+      "date": "2026-04-12",
+      "amount": "-640.50",
+      "payee": "POS 4XXXXXX1234 EXAMPLE PHARMACY",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:da946f70d086bfdc175836f6ac26edad5d36a18b0151a5ab7da73531666551c1#1",
+      "problem": null,
+      "balance": "87659.50"
+    },
+    {
+      "line": 12,
+      "date": "2026-04-30",
+      "amount": "312.00",
+      "payee": "CREDIT INTEREST CAPITALISED",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:9ccff111838aa918e78421e0b281f46015f0982b375b3522faa1525f3dbc8048#1",
+      "problem": null,
+      "balance": "87971.50"
+    }
+  ]
+}

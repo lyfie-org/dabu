@@ -8,4 +8,5 @@ public enum FileFormat
     Qif,
     Camt053,
     Mt940,
+    Pdf,
 }

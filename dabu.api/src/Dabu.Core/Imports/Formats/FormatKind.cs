@@ -7,4 +7,5 @@ public enum FormatKind
     Qif,
     Camt053,
     Mt940,
+    Pdf,
 }

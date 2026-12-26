@@ -204,6 +204,7 @@ export type ColumnMapping = {
   memoColumn: number | null;
   referenceColumn: number | null;
   directionColumn: number | null;
+  balanceColumn: number | null;
 };
 
 export type StatementFormat = {
@@ -212,13 +213,13 @@ export type StatementFormat = {
   name: string;
   institution: string | null;
   country: string | null;
-  file: 'table' | 'ofx' | 'qif' | 'camt053' | 'mt940';
+  file: 'table' | 'pdf' | 'ofx' | 'qif' | 'camt053' | 'mt940';
 };
 
 export type UploadedFile = {
   sha256: string;
   name: string;
-  format: 'csv' | 'xlsx' | 'ofx' | 'qif' | 'camt053' | 'mt940';
+  format: 'csv' | 'xlsx' | 'pdf' | 'ofx' | 'qif' | 'camt053' | 'mt940';
   rowCount: number;
   columnCount: number;
   rows: string[][];
@@ -243,9 +244,17 @@ export type ImportBatch = {
   pending: number;
 };
 
+export type StatementPeriod = {
+  from: string | null;
+  to: string;
+  opening: Amount | null;
+  closing: Amount;
+};
+
 export type ImportDetail = {
   batch: ImportBatch;
   problems: { lineNumber: number; cells: string[]; problem: string }[];
+  statement: StatementPeriod | null;
 };
 
 export type ImportProfile = {
@@ -302,6 +311,28 @@ export type EntrySource = {
   status: 'accepted' | 'linked';
 };
 
+export type StatementCheck = {
+  id: string;
+  batchId: string | null;
+  from: string | null;
+  to: string;
+  opening: Amount | null;
+  closing: Amount;
+  ledger: Amount;
+  difference: Amount;
+  openingDifference: Amount | null;
+  matches: boolean;
+};
+
+export type Reconciliation = {
+  accountId: string;
+  matchesThrough: string | null;
+  latest: StatementCheck | null;
+  unverified: number;
+  waitingForReview: number;
+  statements: StatementCheck[];
+};
+
 export type AccountSources = {
   imported: number;
   byHand: number;
@@ -348,6 +379,7 @@ type Problem = {
   title?: string;
   detail?: string;
   errors?: Record<string, string[]>;
+  passwordRequired?: boolean;
 };
 
 export class ApiError extends Error {
@@ -359,6 +391,8 @@ export class ApiError extends Error {
   }
 }
 
+export class PasswordRequiredError extends ApiError {}
+
 async function request(method: string, path: string, body?: unknown): Promise<Response> {
   const response = await fetch(path, {
     method,
@@ -367,7 +401,7 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
   });
 
   if (!response.ok) {
-    throw new ApiError(response.status, await describeFailure(response));
+    throw await failure(response);
   }
 
   return response;
@@ -389,7 +423,7 @@ async function sendWithRevision<T>(method: string, path: string, revision: numbe
   });
 
   if (!response.ok) {
-    throw new ApiError(response.status, await describeFailure(response));
+    throw await failure(response);
   }
 
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
@@ -403,10 +437,22 @@ async function signIn(credentials: Credentials): Promise<SignInOutcome> {
   return { secondFactorRequired: false, user: (await response.json()) as CurrentUser };
 }
 
-async function describeFailure(response: Response): Promise<string> {
+async function failure(response: Response): Promise<ApiError> {
   const problem = (await response.json().catch(() => ({}))) as Problem;
   const firstFieldError = Object.values(problem.errors ?? {}).flat()[0];
-  return problem.detail ?? firstFieldError ?? problem.title ?? `The server answered ${response.status}.`;
+  const message = problem.detail ?? firstFieldError ?? problem.title ?? `The server answered ${response.status}.`;
+  return problem.passwordRequired ? new PasswordRequiredError(response.status, message) : new ApiError(response.status, message);
+}
+
+async function statementFile(path: string, password: string | null): Promise<Response> {
+  const response = await fetch(path, {
+    method: 'GET',
+    headers: password ? { 'X-Statement-Password': password } : undefined,
+  });
+  if (!response.ok) {
+    throw await failure(response);
+  }
+  return response;
 }
 
 export const api = {
@@ -476,20 +522,20 @@ export const api = {
   removeHolding: (accountId: string, id: string) => send<undefined>('DELETE', `/api/v1/accounts/${accountId}/holdings/${id}`),
   search: (text: string, before: string | null) =>
     send<SearchResults>('GET', `/api/v1/search?q=${encodeURIComponent(text)}${before ? `&before=${before}` : ''}`),
-  uploadFile: async (file: File) => {
+  uploadFile: async (file: File, password: string | null) => {
     const response = await fetch(`/api/v1/files?name=${encodeURIComponent(file.name)}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
+      headers: { 'Content-Type': 'application/octet-stream', ...(password ? { 'X-Statement-Password': password } : {}) },
       body: file,
     });
     if (!response.ok) {
-      throw new ApiError(response.status, await describeFailure(response));
+      throw await failure(response);
     }
     return (await response.json()) as UploadedFile;
   },
   imports: (accountId: string | null) => send<ImportBatch[]>('GET', `/api/v1/imports${accountId ? `?accountId=${accountId}` : ''}`),
   createImport: (
-    request: { id: string; accountId: string; sha256: string; profileId: string | null } & (
+    request: { id: string; accountId: string; sha256: string; profileId: string | null; password: string | null } & (
       { mapping: ColumnMapping } | { formatId: string }
     ),
   ) => send<ImportBatch>('POST', '/api/v1/imports', request),
@@ -507,6 +553,13 @@ export const api = {
   restoreRow: (rowId: string) => send<undefined>('POST', `/api/v1/review/${rowId}/restore`),
   entrySources: (entryId: string) => send<EntrySource[]>('GET', `/api/v1/entries/${entryId}/sources`),
   entryRevisions: (entryId: string) => send<Revision[]>('GET', `/api/v1/entries/${entryId}/revisions`),
+  scrambledCopy: async (sha256: string, password: string | null) =>
+    (await statementFile(`/api/v1/files/${sha256}/scrambled`, password)).blob(),
+  reconciliation: (accountId: string) => send<Reconciliation>('GET', `/api/v1/accounts/${accountId}/reconciliation`),
+  reconciliations: () => send<Reconciliation[]>('GET', '/api/v1/reconciliation'),
+  addStatement: (accountId: string, statement: { id: string; on: string; closing: string }) =>
+    send<Reconciliation>('POST', `/api/v1/accounts/${accountId}/statements`, statement),
+  removeStatement: (id: string) => send<undefined>('DELETE', `/api/v1/statements/${id}`),
   accountSources: (accountId: string) => send<AccountSources>('GET', `/api/v1/accounts/${accountId}/sources`),
   createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),
   changeEntry: (entry: EntryRequest, revision: number) => sendWithRevision<Entry>('PUT', `/api/v1/entries/${entry.id}`, revision, entry),

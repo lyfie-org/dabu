@@ -22,6 +22,7 @@
     "Money Out",
     "Money In"
   ],
+  "period": null,
   "lines": [
     {
       "line": 2,
@@ -31,7 +32,8 @@
       "memo": null,
       "reference": "tx_0000AbCdEf000001",
       "fingerprint": "ref:tx_0000AbCdEf000001#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 3,
@@ -41,7 +43,8 @@
       "memo": "April pay #salary",
       "reference": "tx_0000AbCdEf000002",
       "fingerprint": "ref:tx_0000AbCdEf000002#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 4,
@@ -51,7 +54,8 @@
       "memo": null,
       "reference": "tx_0000AbCdEf000003",
       "fingerprint": "ref:tx_0000AbCdEf000003#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 5,
@@ -61,7 +65,8 @@
       "memo": "Lisbon, night one",
       "reference": "tx_0000AbCdEf000004",
       "fingerprint": "ref:tx_0000AbCdEf000004#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     }
   ]
 }

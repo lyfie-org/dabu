@@ -34,8 +34,9 @@ public static partial class OfxReader
             throw new UnreadableStatementException("This OFX file has no transactions in it.");
         }
 
-        var currency = Elements(text).GetValueOrDefault("CURDEF");
-        return new TransactionStatement(FileFormat.Ofx, spec, currency?.ToUpperInvariant(), Header, records);
+        var summary = Elements(text);
+        var currency = summary.GetValueOrDefault("CURDEF");
+        return new TransactionStatement(FileFormat.Ofx, spec, currency?.ToUpperInvariant(), Header, records, Balances(summary));
     }
 
     private static TransactionRecord ReadTransaction(Dictionary<string, string> fields, int lineNumber)
@@ -59,6 +60,15 @@ public static partial class OfxReader
         }
 
         return new TransactionRecord(lineNumber, cells, bookedOn, amount, payee, memo, reference, null);
+    }
+
+    private static ReportedBalances Balances(Dictionary<string, string> summary)
+    {
+        DateOnly? from = TryDate(summary.GetValueOrDefault("DTSTART", ""), out var start) ? start : null;
+        DateOnly? to = TryDate(summary.GetValueOrDefault("DTASOF", ""), out var asOf) ? asOf : null;
+        var amountText = summary.GetValueOrDefault("BALAMT", "");
+        decimal? closing = LocaleNumber.TryParse(amountText, amountText.Contains('.') ? '.' : ',', out var balance) ? balance : null;
+        return new ReportedBalances(from, null, to, closing);
     }
 
     private static Dictionary<string, string> Elements(string text)

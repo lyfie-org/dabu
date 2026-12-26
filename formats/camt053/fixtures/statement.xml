@@ -18,6 +18,12 @@
         <CdtDbtInd>CRDT</CdtDbtInd>
         <Dt><Dt>2026-04-01</Dt></Dt>
       </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">3422.90</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-04-30</Dt></Dt>
+      </Bal>
       <Ntry>
         <Amt Ccy="EUR">2875.40</Amt>
         <CdtDbtInd>CRDT</CdtDbtInd>

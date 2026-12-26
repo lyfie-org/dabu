@@ -3,6 +3,8 @@ using System.Text;
 using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Money;
+using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Writer;
 
 namespace Dabu.Tests;
 
@@ -185,6 +187,57 @@ public sealed class FormatReaderTests
         Assert.DoesNotContain("12345678", csv[0], StringComparison.Ordinal);
         Assert.DoesNotContain("Rent", csv[2], StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AWrappedPdfLineJoinsTheRowAboveAndAPageFooterIsLeftOut()
+    {
+        PdfLine[] lines =
+        [
+            Line(1, 700, ("Date", 40, 58), ("Narration", 85, 122), ("Debit", 380, 400), ("Balance", 480, 510)),
+            Line(1, 687, ("01/04/2026", 40, 80), ("UPI/SHOP/610100001111/", 85, 180), ("450.00", 376, 400), ("9,550.00", 474, 510)),
+            Line(1, 677, ("GROCERIES", 85, 125), ("0001", 200, 216)),
+            Line(1, 664, ("02/04/2026", 40, 80), ("RENT", 85, 104), ("1,000.00", 368, 400), ("8,550.00", 474, 510)),
+            Line(1, 100, ("Page", 270, 288), ("1", 291, 295), ("of", 298, 305), ("1", 308, 312)),
+        ];
+
+        var rows = PdfTable.Rows(lines, 0);
+
+        Assert.Equal(
+            [["Date", "Narration", "Debit", "Balance"], ["01/04/2026", "UPI/SHOP/610100001111/ GROCERIES 0001", "450.00", "9,550.00"], ["02/04/2026", "RENT", "1,000.00", "8,550.00"]],
+            rows);
+    }
+
+    [Fact]
+    public void ADatelessPdfLineWithAnAmountIsARowOfItsOwnAndRepeatedHeadersAreSkipped()
+    {
+        PdfLine[] lines =
+        [
+            Line(1, 700, ("Date", 40, 58), ("Narration", 85, 122), ("Debit", 380, 400)),
+            Line(1, 687, ("01/04/2026", 40, 80), ("TEA", 85, 100), ("20.00", 380, 400)),
+            Line(1, 677, ("FEE", 85, 100), ("2.00", 384, 400)),
+            Line(2, 800, ("EXAMPLE", 40, 80), ("BANK", 84, 104)),
+            Line(2, 780, ("Date", 40, 58), ("Narration", 85, 122), ("Debit", 380, 400)),
+            Line(2, 767, ("02/04/2026", 40, 80), ("BUS", 85, 100), ("15.00", 380, 400)),
+        ];
+
+        var rows = PdfTable.Rows(lines, 0);
+
+        Assert.Equal([["Date", "Narration", "Debit"], ["01/04/2026", "TEA", "20.00"], ["", "FEE", "2.00"], ["02/04/2026", "BUS", "15.00"]], rows);
+    }
+
+    [Fact]
+    public void APdfWithoutTextIsRefusedAsAScan()
+    {
+        var builder = new PdfDocumentBuilder();
+        builder.AddPage(PageSize.A4);
+
+        var refusal = Assert.Throws<UnreadableStatementException>(() => FormatLibrary.Shipped.Read(builder.Build()));
+
+        Assert.Contains("probably a scan", refusal.Message, StringComparison.Ordinal);
+    }
+
+    private static PdfLine Line(int page, double baseline, params (string Text, double Left, double Right)[] words) =>
+        new(page, baseline, 8, words.Select(word => new PdfWord(word.Text, word.Left, word.Right)).ToList());
 
     private static StatementFile Read(string text) => FormatLibrary.Shipped.Read(Encoding.UTF8.GetBytes(text));
 }

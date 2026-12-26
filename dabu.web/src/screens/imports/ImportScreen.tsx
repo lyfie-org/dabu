@@ -1,7 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { api, type Account, type ImportDetail, type ImportProfile, type StatementFormat, type UploadedFile } from '../../api';
+import {
+  api,
+  PasswordRequiredError,
+  type Account,
+  type ImportDetail,
+  type ImportProfile,
+  type StatementFormat,
+  type UploadedFile,
+} from '../../api';
 import { useAppData } from '../../AppData';
+import { formatDate } from '../../dates';
+import { formatAmount } from '../../money';
 import { KnownFormats } from './KnownFormats';
 import { MappingForm } from './MappingForm';
 import { RecognisedImport } from './RecognisedImport';
@@ -9,11 +19,12 @@ import { blankMapping, fitsColumns, type MappingDraft } from './columnRoles';
 
 type Stage =
   | { step: 'choose' }
-  | { step: 'recognised'; file: UploadedFile; format: StatementFormat; account: Account }
-  | { step: 'map'; file: UploadedFile; account: Account; initial: MappingDraft; profiles: ImportProfile[] };
+  | { step: 'recognised'; file: UploadedFile; format: StatementFormat; account: Account; password: string | null }
+  | { step: 'map'; file: UploadedFile; account: Account; initial: MappingDraft; profiles: ImportProfile[]; password: string | null };
 
 const acceptedFiles = [
   '.csv',
+  '.pdf',
   '.tsv',
   '.txt',
   '.xlsx',
@@ -52,6 +63,7 @@ function ImportFlow() {
   const [error, setError] = useState<string | undefined>((location.state as { notice?: string } | null)?.notice);
   const [busy, setBusy] = useState(false);
   const [formats, setFormats] = useState<StatementFormat[]>([]);
+  const [needsPassword, setNeedsPassword] = useState(false);
 
   useEffect(() => {
     api
@@ -60,14 +72,16 @@ function ImportFlow() {
       .catch(() => setFormats([]));
   }, []);
 
-  async function chooseColumns(file: UploadedFile, account: Account) {
+  async function chooseColumns(file: UploadedFile, account: Account, password: string | null) {
     const [initial, profiles] = await Promise.all([startingMapping(account.id, file), api.importProfiles()]);
-    setStage({ step: 'map', file, account, initial, profiles });
+    setStage({ step: 'map', file, account, initial, profiles, password });
   }
 
   async function read(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const file = new FormData(event.currentTarget).get('file');
+    const form = new FormData(event.currentTarget);
+    const file = form.get('file');
+    const password = String(form.get('password') ?? '') || null;
     const account = openAccounts.find((candidate) => candidate.id === accountId);
     if (!account) {
       setError('Choose the account the statement belongs to.');
@@ -79,14 +93,17 @@ function ImportFlow() {
     }
     setBusy(true);
     try {
-      const uploaded = await api.uploadFile(file);
+      const uploaded = await api.uploadFile(file, password);
       setError(undefined);
       if (uploaded.recognised) {
-        setStage({ step: 'recognised', file: uploaded, format: uploaded.recognised, account });
+        setStage({ step: 'recognised', file: uploaded, format: uploaded.recognised, account, password });
       } else {
-        await chooseColumns(uploaded, account);
+        await chooseColumns(uploaded, account, password);
       }
     } catch (failure) {
+      if (failure instanceof PasswordRequiredError) {
+        setNeedsPassword(true);
+      }
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
       setBusy(false);
@@ -110,7 +127,7 @@ function ImportFlow() {
       {stage.step === 'choose' && (
         <form className="settings-section form settings-form" onSubmit={read} aria-label="Choose a statement">
           <p className="lead">
-            Download the statement from your bank as CSV, Excel, OFX, QIF, CAMT.053 or MT940. Dabu keeps the original file, so you can
+            Download the statement from your bank as PDF, CSV, Excel, OFX, QIF, CAMT.053 or MT940. Dabu keeps the original file, so you can
             always see where an entry came from.
           </p>
           <label className="entry-field">
@@ -127,6 +144,13 @@ function ImportFlow() {
             <span>Statement file</span>
             <input name="file" type="file" accept={acceptedFiles} />
           </label>
+          {needsPassword && (
+            <label className="entry-field">
+              <span>PDF password</span>
+              <input name="password" type="password" autoComplete="off" autoFocus />
+              <small className="faint">Dabu uses it to read this file and does not keep it.</small>
+            </label>
+          )}
           {error && (
             <p className="error" role="alert">
               {error}
@@ -145,8 +169,13 @@ function ImportFlow() {
           file={stage.file}
           format={stage.format}
           account={stage.account}
+          password={stage.password}
           onImported={(batchId) => navigate(`/import?batch=${batchId}`)}
-          onChooseColumns={stage.format.file === 'table' ? () => chooseColumns(stage.file, stage.account) : undefined}
+          onChooseColumns={
+            stage.format.file === 'table' || stage.format.file === 'pdf'
+              ? () => chooseColumns(stage.file, stage.account, stage.password)
+              : undefined
+          }
           onBack={() => setStage({ step: 'choose' })}
         />
       )}
@@ -156,6 +185,7 @@ function ImportFlow() {
           account={stage.account}
           initial={stage.initial}
           profiles={stage.profiles}
+          password={stage.password}
           onImported={(batchId) => navigate(`/import?batch=${batchId}`)}
           onBack={() => setStage({ step: 'choose' })}
         />
@@ -165,6 +195,7 @@ function ImportFlow() {
 }
 
 function ImportResult({ batchId }: { batchId: string }) {
+  const { settings, locale } = useAppData();
   const navigate = useNavigate();
   const [detail, setDetail] = useState<ImportDetail>();
   const [failure, setFailure] = useState<string>();
@@ -192,7 +223,8 @@ function ImportResult({ batchId }: { batchId: string }) {
     ) : null;
   }
 
-  const { batch, problems } = detail;
+  const { batch, problems, statement } = detail;
+  const date = (isoDate: string) => formatDate(isoDate, settings.dateFormat, locale);
   return (
     <>
       <h1>Import a statement</h1>
@@ -211,6 +243,13 @@ function ImportResult({ batchId }: { batchId: string }) {
             </li>
           )}
         </ul>
+        {statement && (
+          <p>
+            The statement {statement.from ? `runs from ${date(statement.from)} to ${date(statement.to)} and` : `to ${date(statement.to)}`}{' '}
+            closes at {formatAmount(statement.closing.amount, statement.closing.currency, locale)}. Once its rows are reviewed, the{' '}
+            <Link to={`/accounts/${batch.accountId}`}>account</Link> shows whether the ledger agrees.
+          </p>
+        )}
         {problems.length > 0 && (
           <table className="ledger-table">
             <thead>

@@ -68,7 +68,7 @@ public sealed class StatementReadingTests
 
     [Theory]
     [InlineData(new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0, 0 }, "save it as .xlsx")]
-    [InlineData(new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D }, "cannot read PDF")]
+    [InlineData(new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D }, "This PDF could not be read")]
     [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0, 0 }, "not a statement file")]
     [InlineData(new byte[] { 0x50, 0x4B, 0x03, 0x04, 1, 2, 3 }, "damaged")]
     public void FilesDabuCannotReadAreRefusedWithAReason(byte[] content, string reason)

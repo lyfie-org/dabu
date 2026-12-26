@@ -8,4 +8,5 @@ public sealed record StatementLine(
     string? Payee,
     string? Memo,
     string? Reference,
-    string? Problem);
+    string? Problem,
+    long? Balance);

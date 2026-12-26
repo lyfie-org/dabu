@@ -349,7 +349,7 @@ public sealed class ImportApiTests : IAsyncDisposable
         Assert.Equal(("in-kotak-bank-account", "Kotak Mahindra Bank account statement"), (file.Recognised!.Id, file.Recognised.Name));
         Assert.Equal((5, 0), (first.Added, first.Unreadable));
         Assert.Equal((0, 5), (again.Added, again.Duplicates));
-        Assert.Equal("in-kotak-bank-account/1", source.Parser);
+        Assert.Equal("in-kotak-bank-account/2", source.Parser);
         Assert.Equal("Dr / Cr", source.Header[5]);
     }
 
@@ -418,6 +418,32 @@ public sealed class ImportApiTests : IAsyncDisposable
         Assert.Contains(formats, format => format is { Id: "mt940", File: "mt940" });
     }
 
+    [Fact]
+    public async Task APasswordProtectedPdfIsReadWithThePasswordWhichIsNeverKept()
+    {
+        var client = await SignedInAsync();
+        var savings = await AccountAsync(client, "ICICI savings", "INR");
+        var pdf = await File.ReadAllBytesAsync(Path.Combine(FormatFixtures.Folder, "in-icici-bank-account-pdf", "fixtures", "statement.pdf"), Requests.Cancellation);
+
+        var withoutPassword = await UploadPdfAsync(client, pdf, null);
+        var wrongPassword = await UploadPdfAsync(client, pdf, "wrong");
+        var upload = await UploadPdfAsync(client, pdf, "arju1401");
+        var file = await upload.ReadAsync<FileView>();
+        var importWithout = await PostImportAsync(client, new { id = Guid.CreateVersion7(), accountId = savings, sha256 = file.Sha256, formatId = file.Recognised!.Id });
+        var import = await PostImportAsync(
+            client,
+            new { id = Guid.CreateVersion7(), accountId = savings, sha256 = file.Sha256, formatId = file.Recognised.Id, password = "arju1401" });
+        var stored = await client.GetByteArrayAsync($"/api/v1/files/{file.Sha256}", Requests.Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, withoutPassword.StatusCode);
+        Assert.Contains("\"passwordRequired\":true", await withoutPassword.Content.ReadAsStringAsync(Requests.Cancellation));
+        Assert.Contains("That password does not open this PDF.", await wrongPassword.Content.ReadAsStringAsync(Requests.Cancellation));
+        Assert.Equal(("pdf", "in-icici-bank-account-pdf"), (file.Format, file.Recognised.Id));
+        Assert.Equal(HttpStatusCode.BadRequest, importWithout.StatusCode);
+        Assert.Equal(5, (await import.ReadAsync<Batch>()).Added);
+        Assert.Equal(pdf, stored);
+    }
+
     public async ValueTask DisposeAsync() => await factory.DisposeAsync();
 
     private async Task<HttpClient> SignedInAsync()
@@ -465,6 +491,17 @@ public sealed class ImportApiTests : IAsyncDisposable
         var response = await PostImportAsync(client, new { id = Guid.CreateVersion7(), accountId, sha256 = file.Sha256, formatId });
         Assert.Equal(expected, response.StatusCode);
         return await response.ReadAsync<Batch>();
+    }
+
+    private static Task<HttpResponseMessage> UploadPdfAsync(HttpClient client, byte[] pdf, string? password)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/files?name=statement.pdf") { Content = new ByteArrayContent(pdf) };
+        if (password is not null)
+        {
+            request.Headers.Add("X-Statement-Password", password);
+        }
+
+        return client.SendAsync(request, Requests.Cancellation);
     }
 
     private static Task<HttpResponseMessage> PostImportAsync(HttpClient client, object request) =>

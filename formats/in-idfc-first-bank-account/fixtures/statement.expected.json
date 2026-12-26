@@ -1,6 +1,6 @@
 {
   "format": "in-idfc-first-bank-account",
-  "parser": "in-idfc-first-bank-account/1",
+  "parser": "in-idfc-first-bank-account/2",
   "currency": "INR",
   "header": [
     "Transaction Date",
@@ -11,6 +11,12 @@
     "Credit",
     "Balance"
   ],
+  "period": {
+    "from": "2026-04-02",
+    "to": "2026-04-30",
+    "opening": "12000.00",
+    "closing": "25976.00"
+  },
   "lines": [
     {
       "line": 6,
@@ -20,7 +26,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:440e1dff9bbcea2a600f414e2f72d730c8f05e68242e928dd05c5b3d84585efe#1",
-      "problem": null
+      "problem": null,
+      "balance": "10880.00"
     },
     {
       "line": 7,
@@ -30,7 +37,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:206057d5437d7212ddc41951c8f269108d6d20af36114cc094ce032bfe6f88f8#1",
-      "problem": null
+      "problem": null,
+      "balance": "30880.00"
     },
     {
       "line": 8,
@@ -40,7 +48,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:51b8157b09704c75b4a004e407d9e96c97ed133a7ba450187534f2184e178b61#1",
-      "problem": null
+      "problem": null,
+      "balance": "25880.00"
     },
     {
       "line": 9,
@@ -50,7 +59,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:97d93e85f608ef623fd31baefdcb7d6ee0f5c9920e0d9c73db79902cf7b542de#1",
-      "problem": null
+      "problem": null,
+      "balance": "25976.00"
     }
   ]
 }

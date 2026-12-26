@@ -17,6 +17,7 @@ The folder name is the format's `id`.
 | File | How it is read |
 |---|---|
 | CSV, TSV, Excel `.xlsx` | A **table** format recognises the file by its header row and says which column holds what. Any other table can still be imported by choosing the columns by hand. |
+| PDF | Dabu reads the text of each page, finds the header row and places every word in the column whose header starts at or before the word's right edge. Lines without a date or an amount join the row above, page headers that repeat are dropped, and a line far below the table with no date ends that page. A **pdf** format then works exactly like a table format. Scanned PDFs (pictures of text) are refused. Password-protected PDFs are opened with the password the person types; it is not kept. |
 | OFX and QFX | Version 1 (SGML) and version 2 (XML), bank and card statements. |
 | QIF | Bank, cash and card accounts. Investment accounts are refused. |
 | CAMT.053 | ISO 20022 bank statements, one account per file. Entries marked pending are shown but not imported. |
@@ -48,17 +49,19 @@ The folder name is the format's `id`.
 | `id` | Lowercase letters, digits and hyphens. A bank layout used in one country starts with its country code. |
 | `version` | Raise it when a change would read an existing file differently. Every imported row records the format and version that read it. |
 | `name`, `institution`, `country` | Shown to people. `country` is a two-letter ISO code; leave it out for formats used everywhere. |
-| `file` | `table`, `ofx`, `qif`, `camt053` or `mt940`. |
+| `file` | `table`, `pdf`, `ofx`, `qif`, `camt053` or `mt940`. |
 | `locale.dateOrder` | `DayMonthYear`, `MonthDayYear` or `YearMonthDay`. Month names and four-digit years are understood in any order. |
 | `locale.decimalSeparator` | `.` or `,`. The other one, spaces and apostrophes are read as digit grouping. Dates and amounts always follow the format, never the language of the server or the browser. |
 | `table.header` | Every column name of the header row, in order. A file is recognised when one of its first 30 rows has exactly these names, ignoring case, repeated spaces and empty cells before or after. |
-| `table.columns` | Which named column holds `date` and `payee` (both required), and either `amount` or `debit` and `credit`. Optional: `direction` (a column saying Dr or Cr next to a single amount), `memo` and `reference`. |
+| `table.columns` | Which named column holds `date` and `payee` (both required), and either `amount` or `debit` and `credit`. Optional: `direction` (a column saying Dr or Cr next to a single amount), `memo`, `reference` and `balance` (the running balance after each row, which gives the statement's opening and closing balance). |
 | `table.spendingIsPositive` | `true` when money spent is shown as a positive amount, as on many card statements. |
-| `table.endsBefore` | Text that starts the first row after the transactions, such as a legend or a summary. |
+| `table.endsBefore` | Text that starts the first row after the transactions, such as a legend or a summary. The row's cells are joined with spaces before comparing. |
 
 Only map `reference` to a column whose value is different for every transaction. Dabu uses it to recognise a row it has already imported, so a column that repeats, such as "TRANSFER FROM" and an account number, would hide new rows. Values without a letter or a non-zero digit, such as `-` or `0000`, are ignored.
 
-`ofx`, `camt053` and `mt940` need no other fields. `qif` needs a `locale`.
+`ofx`, `camt053` and `mt940` need no other fields; their opening and closing balances come from the file. `qif` needs a `locale`. `pdf` needs a `locale` and a `table` section, like `table`.
+
+A fixture of a password-protected PDF names its made-up password in the golden output as `"password"`.
 
 ## Adding a format
 

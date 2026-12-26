@@ -1,0 +1,54 @@
+{
+  "format": "in-indusind-bank-account",
+  "parser": "in-indusind-bank-account/1",
+  "currency": "INR",
+  "header": [
+    "Date",
+    "Particulars",
+    "Chq./Ref. No",
+    "Withdrawl",
+    "Deposit",
+    "Balance"
+  ],
+  "period": {
+    "from": "2026-04-02",
+    "to": "2026-04-15",
+    "opening": "50000.00",
+    "closing": "40070.00"
+  },
+  "lines": [
+    {
+      "line": 2,
+      "date": "2026-04-02",
+      "amount": "-10000.00",
+      "payee": "IMPS/P2A/610211113333/EXAMPLE FAMILY",
+      "memo": null,
+      "reference": "IMPS610211113333",
+      "fingerprint": "ref:IMPS610211113333#1",
+      "problem": null,
+      "balance": "40000.00"
+    },
+    {
+      "line": 3,
+      "date": "2026-04-06",
+      "amount": "-40.00",
+      "payee": "UPI/EXAMPLE TEA STALL/610611113333",
+      "memo": null,
+      "reference": "UPI610611113333",
+      "fingerprint": "ref:UPI610611113333#1",
+      "problem": null,
+      "balance": "39960.00"
+    },
+    {
+      "line": 4,
+      "date": "2026-04-15",
+      "amount": "110.00",
+      "payee": "INTEREST CREDIT",
+      "memo": null,
+      "reference": null,
+      "fingerprint": "row:2cd4abeb2c13c6ea1d8140462c55eac293eb8cc0588c404b5b7b852aeea3c2e0#1",
+      "problem": null,
+      "balance": "40070.00"
+    }
+  ]
+}

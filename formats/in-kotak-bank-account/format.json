@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "in-kotak-bank-account",
-  "version": 1,
+  "version": 2,
   "name": "Kotak Mahindra Bank account statement",
   "institution": "Kotak Mahindra Bank",
   "country": "IN",
@@ -26,7 +26,8 @@
       "payee": "Description",
       "amount": "Amount",
       "direction": "Dr / Cr",
-      "reference": "Chq / Ref number"
+      "reference": "Chq / Ref number",
+      "balance": "Balance"
     },
     "spendingIsPositive": false
   }

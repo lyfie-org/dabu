@@ -1,6 +1,6 @@
 import type { StatementFormat } from '../../api';
 
-const standardNames: Record<Exclude<StatementFormat['file'], 'table'>, string> = {
+const standardNames: Record<Exclude<StatementFormat['file'], 'table' | 'pdf'>, string> = {
   ofx: 'OFX and QFX',
   qif: 'QIF',
   camt053: 'CAMT.053',
@@ -8,14 +8,14 @@ const standardNames: Record<Exclude<StatementFormat['file'], 'table'>, string> =
 };
 
 export function KnownFormats({ formats }: { formats: StatementFormat[] }) {
-  const layouts = formats.filter((format) => format.file === 'table');
-  const standards = formats.flatMap((format) => (format.file === 'table' ? [] : [standardNames[format.file]]));
+  const layouts = formats.filter((format) => format.file === 'table' || format.file === 'pdf');
+  const standards = formats.flatMap((format) => (format.file === 'table' || format.file === 'pdf' ? [] : [standardNames[format.file]]));
   return (
     <details className="known-formats">
       <summary>Layouts Dabu recognises</summary>
       <p className="faint">
-        Files in {standards.join(', ')} are read as they are. These bank exports are recognised by their columns; any other CSV or Excel
-        file works too once you say what each column holds.
+        Files in {standards.join(', ')} are read as they are. These bank exports are recognised by their columns; any other PDF, CSV or
+        Excel file works too once you say what each column holds.
       </p>
       <ul>
         {layouts.map((format) => (

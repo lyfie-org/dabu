@@ -7,9 +7,11 @@ using Dabu.Api.Ledger;
 using Dabu.Api.Rates;
 using Dabu.Api.Security;
 using Dabu.Api.Settings;
+using Dabu.Api.Statements;
 using Dabu.Api.Updates;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Jobs;
+using Dabu.Core.Statements;
 using Dabu.Core.Users;
 using Dabu.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -20,6 +22,7 @@ builder.Configuration.AddEnvironmentVariables("DABU_");
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(FormatLibrary.Shipped);
+builder.Services.AddSingleton<LedgerCheck>();
 builder.Services.AddDabuData(DataStartup.ResolveDataDirectory);
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<PasswordConfirmation>();
@@ -89,6 +92,7 @@ app.MapHoldingEndpoints();
 app.MapImportEndpoints();
 app.MapReviewEndpoints();
 app.MapSourceEndpoints();
+app.MapStatementEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "in-icici-bank-account",
-  "version": 1,
+  "version": 2,
   "name": "ICICI Bank account statement",
   "institution": "ICICI Bank",
   "country": "IN",
@@ -26,7 +26,8 @@
       "payee": "Transaction Remarks",
       "debit": "Withdrawal Amount (INR )",
       "credit": "Deposit Amount (INR )",
-      "reference": "Cheque Number"
+      "reference": "Cheque Number",
+      "balance": "Balance (INR )"
     },
     "spendingIsPositive": false,
     "endsBefore": "Legends"

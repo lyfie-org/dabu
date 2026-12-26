@@ -10,6 +10,7 @@
     "Number",
     "Category"
   ],
+  "period": null,
   "lines": [
     {
       "line": 2,
@@ -19,7 +20,8 @@
       "memo": "Invoice 0042",
       "reference": null,
       "fingerprint": "row:a435a3b65f617cc8e962eea85bc8d88b29eabd2b67082b691d5e7f4706bd86ae#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 8,
@@ -29,7 +31,8 @@
       "memo": null,
       "reference": "1043",
       "fingerprint": "ref:1043#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 14,
@@ -39,7 +42,8 @@
       "memo": "Water and sewer",
       "reference": null,
       "fingerprint": "row:4fae960ba1726ecc784aaab9c2b131dfd1b26e33527227d13f4870ce2dc9d094#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     },
     {
       "line": 23,
@@ -49,7 +53,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": null,
-      "problem": "\"04/31/2026\" is not a date in this format."
+      "problem": "\"04/31/2026\" is not a date in this format.",
+      "balance": null
     },
     {
       "line": 27,
@@ -59,7 +64,8 @@
       "memo": null,
       "reference": null,
       "fingerprint": "row:9b1de8cbe7071406c5b9f2a08693297c7a5995a5cb7e8d6e28783e0ee8684097#1",
-      "problem": null
+      "problem": null,
+      "balance": null
     }
   ]
 }

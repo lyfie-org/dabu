@@ -1,6 +1,6 @@
 {
   "format": "wise-account",
-  "parser": "wise-account/1",
+  "parser": "wise-account/2",
   "currency": "USD",
   "header": [
     "TransferWise ID",
@@ -23,6 +23,12 @@
     "Note",
     "Total fees"
   ],
+  "period": {
+    "from": "2026-04-02",
+    "to": "2026-04-15",
+    "opening": "2000.00",
+    "closing": "3487.50"
+  },
   "lines": [
     {
       "line": 2,
@@ -32,7 +38,8 @@
       "memo": "Monthly support",
       "reference": "TRANSFER-1000000001",
       "fingerprint": "ref:TRANSFER-1000000001#1",
-      "problem": null
+      "problem": null,
+      "balance": "1500.00"
     },
     {
       "line": 3,
@@ -42,7 +49,8 @@
       "memo": null,
       "reference": "CARD-1000000002",
       "fingerprint": "ref:CARD-1000000002#1",
-      "problem": null
+      "problem": null,
+      "balance": "1487.50"
     },
     {
       "line": 4,
@@ -52,7 +60,8 @@
       "memo": "INV-0042",
       "reference": "TRANSFER-1000000003",
       "fingerprint": "ref:TRANSFER-1000000003#1",
-      "problem": null
+      "problem": null,
+      "balance": "3487.50"
     }
   ]
 }

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "in-federal-bank-account",
+  "version": 1,
+  "name": "Federal Bank account statement",
+  "institution": "Federal Bank",
+  "country": "IN",
+  "file": "table",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "table": {
+    "header": [
+      "Date",
+      "Value Date",
+      "Particulars",
+      "Tran Type",
+      "Tran ID",
+      "Cheque Details",
+      "Withdrawals",
+      "Deposits",
+      "Balance",
+      "DR/CR"
+    ],
+    "columns": {
+      "date": "Date",
+      "payee": "Particulars",
+      "reference": "Tran ID",
+      "debit": "Withdrawals",
+      "credit": "Deposits",
+      "balance": "Balance"
+    }
+  }
+}

@@ -7,6 +7,7 @@ public sealed class FormatLibrary
 {
     private const string ResourcePrefix = "Dabu.Formats.";
     private const int HeaderSearchRows = 30;
+    private const int PdfHeaderSearchLines = 200;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -36,7 +37,7 @@ public sealed class FormatLibrary
             throw new InvalidDataException($"Format {repeated.Key} is defined more than once.");
         }
 
-        if (this.formats.Where(format => format.File != FormatKind.Table).GroupBy(format => format.File).FirstOrDefault(group => group.Count() > 1) is { } kind)
+        if (this.formats.Where(format => format.File is not (FormatKind.Table or FormatKind.Pdf)).GroupBy(format => format.File).FirstOrDefault(group => group.Count() > 1) is { } kind)
         {
             throw new InvalidDataException($"Only one format can read {kind.Key} files.");
         }
@@ -60,7 +61,7 @@ public sealed class FormatLibrary
         }
     }
 
-    public StatementFile Read(ReadOnlySpan<byte> content)
+    public StatementFile Read(ReadOnlySpan<byte> content, string? password = null)
     {
         if (content.StartsWith("PK\u0003\u0004"u8))
         {
@@ -74,7 +75,7 @@ public sealed class FormatLibrary
 
         if (content.StartsWith("%PDF"u8))
         {
-            throw new UnreadableStatementException("Dabu cannot read PDF statements yet. Download the statement from your bank as CSV, Excel or OFX instead.");
+            return ReadPdf(PdfText.Lines(content.ToArray(), password));
         }
 
         var text = StatementText.Decode(content);
@@ -115,6 +116,24 @@ public sealed class FormatLibrary
         }
 
         return new StatementTable(format, rows);
+    }
+
+    private StatementTable ReadPdf(IReadOnlyList<PdfLine> lines)
+    {
+        var texts = lines.Select(line => line.CellTexts()).ToList();
+        foreach (var spec in formats.Where(spec => spec.File == FormatKind.Pdf))
+        {
+            for (var index = 0; index < Math.Min(texts.Count, PdfHeaderSearchLines); index++)
+            {
+                if (spec.Table!.FirstColumnOfHeader(texts[index]) is not null)
+                {
+                    return new StatementTable(FileFormat.Pdf, PdfTable.Rows(lines, index), spec, index);
+                }
+            }
+        }
+
+        var guessedHeader = MappingGuess.HeaderIndex(texts);
+        return new StatementTable(FileFormat.Pdf, PdfTable.Rows(lines, guessedHeader));
     }
 
     private FormatSpec Standard(FormatKind kind) =>

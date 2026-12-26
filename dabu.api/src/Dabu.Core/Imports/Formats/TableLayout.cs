@@ -16,7 +16,8 @@ public sealed record TableLayout(IReadOnlyList<string> Header, TableColumns Colu
             firstColumn + IndexOf(Columns.Payee)!.Value,
             firstColumn + Optional(Columns.Memo),
             firstColumn + Optional(Columns.Reference),
-            firstColumn + Optional(Columns.Direction));
+            firstColumn + Optional(Columns.Direction),
+            firstColumn + Optional(Columns.Balance));
     }
 
     public int? FirstColumnOfHeader(string[] cells)
@@ -51,8 +52,8 @@ public sealed record TableLayout(IReadOnlyList<string> Header, TableColumns Colu
 
     public bool Ends(string[] cells) =>
         EndsBefore is not null
-        && cells.FirstOrDefault(cell => !string.IsNullOrWhiteSpace(cell)) is { } first
-        && first.Trim().StartsWith(EndsBefore, StringComparison.OrdinalIgnoreCase);
+        && string.Join(" ", cells.Where(cell => !string.IsNullOrWhiteSpace(cell)).Select(cell => cell.Trim()))
+            .StartsWith(EndsBefore, StringComparison.OrdinalIgnoreCase);
 
     public int? IndexOf(string name)
     {

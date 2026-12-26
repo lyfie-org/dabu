@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "in-axis-bank-account",
-  "version": 1,
+  "version": 2,
   "name": "Axis Bank account statement",
   "institution": "Axis Bank",
   "country": "IN",
@@ -25,7 +25,8 @@
       "payee": "PARTICULARS",
       "debit": "DR",
       "credit": "CR",
-      "reference": "CHQNO"
+      "reference": "CHQNO",
+      "balance": "BAL"
     },
     "spendingIsPositive": false
   }

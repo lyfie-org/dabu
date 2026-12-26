@@ -16,6 +16,7 @@ import { AccountSourcesPanel } from './AccountSourcesPanel';
 import { emptyDraft, fromEntry, toRequest, type Draft, type DraftContext } from './entryDraft';
 import { EntryForm } from './EntryForm';
 import { EntrySources } from './EntrySources';
+import { ReconciliationPanel } from './ReconciliationPanel';
 import { HoldingsPanel } from './HoldingsPanel';
 import { amountOn, describeEntry, entryFromRequest, isOpeningBalance, toLineRequests } from './entryText';
 import { isFiltered, LedgerFilters, noFilter } from './LedgerFilters';
@@ -355,6 +356,8 @@ function Ledger({ account }: { account: Account }) {
       )}
 
       {account.kind === 'investment' && <HoldingsPanel account={account} />}
+
+      <ReconciliationPanel account={account} />
 
       <AccountSourcesPanel account={account} />
 
