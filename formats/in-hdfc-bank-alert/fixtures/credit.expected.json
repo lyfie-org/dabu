@@ -1,0 +1,9 @@
+{
+  "format": "in-hdfc-bank-alert",
+  "parser": "in-hdfc-bank-alert/1",
+  "account": "1234",
+  "date": "2026-04-01",
+  "amount": "1200.00",
+  "payee": "VPA asha@okexample ASHA EXAMPLE",
+  "reference": "610198761234"
+}

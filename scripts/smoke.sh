@@ -178,6 +178,16 @@ check=$(json -H 'Content-Type: application/json' \
 [[ $check == *'"matches":true'* ]] || fail "the closing balance does not match the ledger"
 pass
 
+step "A mailbox password is stored encrypted"
+mail=$(json -X PUT -H 'Content-Type: application/json' \
+    -d '{"host":"127.0.0.1","port":9,"security":"None","userName":"smoke@example.com","password":"smoke-mail-password"}' \
+    "$base/api/v1/mail")
+[[ $mail == *'"lastError":"Dabu could not read mail from 127.0.0.1:9.'* ]] || fail "unreachable mailbox: $mail"
+key=$("${compose[@]}" exec -T dabu stat -c '%a %u:%g' /data/keys/secrets.key)
+[[ $key == "600 $PUID:$PGID" ]] || fail "secrets.key is $key"
+"${compose[@]}" exec -T dabu sh -c '! grep -q smoke-mail-password /data/dabu.db /data/dabu.db-wal 2>/dev/null' || fail "the mailbox password is stored in the clear"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass

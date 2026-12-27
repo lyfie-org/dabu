@@ -121,7 +121,7 @@ export function ReviewItem(props: ReviewItemProps) {
           Skip
         </button>
         <span className="faint review-source">
-          {row.fileName}, line {row.lineNumber}
+          {row.fromAlert ? `Email alert: ${row.fileName}` : `${row.fileName}, line ${row.lineNumber}`}
         </span>
       </div>
     </li>

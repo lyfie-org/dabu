@@ -166,6 +166,50 @@ describe('App', () => {
     });
   });
 
+  it('places alerts from email in the account they belong to', async () => {
+    const connection = {
+      host: 'imap.example.com',
+      port: 993,
+      security: 'Tls',
+      userName: 'asha@example.com',
+      folder: 'INBOX',
+      lastCheckedAt: '2026-12-18T09:00:00Z',
+      lastError: null,
+      alertsFound: 2,
+    };
+    const unplaced = [
+      {
+        formatId: 'in-hdfc-bank-alert',
+        formatName: 'HDFC Bank account alert',
+        institution: 'HDFC Bank',
+        hint: '1234',
+        count: 2,
+        latest: '2026-12-17',
+      },
+    ];
+    const savings = { id: 'savings', name: 'HDFC savings', kind: 'bank', currency: 'INR', mine: true, closed: false, balances: [] };
+    const requests = fakeServer({
+      ...signedIn,
+      'GET /api/v1/accounts': () => ({ status: 200, json: [savings] }),
+      'GET /api/v1/sessions': () => ({ status: 200, json: [laptop] }),
+      'GET /api/v1/mail': () => ({ status: 200, json: { connection, unplaced, banks: ['HDFC Bank account alert'] } }),
+      'POST /api/v1/mail/alerts/place': () => ({ status: 200, json: { connection, unplaced: [], banks: ['HDFC Bank account alert'] } }),
+    });
+    const user = userEvent.setup();
+    renderApp('/settings');
+
+    expect(await screen.findByText(/Reading asha@example.com on imap.example.com/)).toBeDefined();
+    const placement = screen.getByRole('form', { name: 'Account for HDFC Bank ending 1234' });
+    await user.click(within(placement).getByRole('button', { name: 'Use this account' }));
+
+    expect(requests.find((request) => request.route === 'POST /api/v1/mail/alerts/place')?.body).toEqual({
+      formatId: 'in-hdfc-bank-alert',
+      hint: '1234',
+      accountId: 'savings',
+    });
+    expect(screen.queryByRole('form', { name: 'Account for HDFC Bank ending 1234' })).toBeNull();
+  });
+
   it('signs out every other device', async () => {
     let sessions = [laptop, phone];
     const requests = fakeServer({

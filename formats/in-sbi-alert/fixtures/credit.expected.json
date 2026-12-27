@@ -1,0 +1,9 @@
+{
+  "format": "in-sbi-alert",
+  "parser": "in-sbi-alert/1",
+  "account": "5678",
+  "date": "2026-04-01",
+  "amount": "85000.00",
+  "payee": "NEFT",
+  "reference": null
+}

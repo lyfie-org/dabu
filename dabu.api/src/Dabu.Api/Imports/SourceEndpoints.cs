@@ -55,6 +55,10 @@ public static class SourceEndpoints
             .Sum(month => month.Postings);
         var imported = await imports.ImportedEntryCountAsync(id, cancellationToken);
         var batches = await imports.ListBatchesAsync([id], cancellationToken);
-        return Results.Ok(new AccountSources(imported, total - imported, batches.Select(BatchView.From).ToList()));
+        return Results.Ok(new AccountSources(
+            imported,
+            total - imported,
+            batches.Count(batch => batch.Source == BatchSource.Alert),
+            batches.Where(batch => batch.Source == BatchSource.File).Select(BatchView.From).ToList()));
     }
 }

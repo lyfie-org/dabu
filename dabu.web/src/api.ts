@@ -213,13 +213,13 @@ export type StatementFormat = {
   name: string;
   institution: string | null;
   country: string | null;
-  file: 'table' | 'pdf' | 'ofx' | 'qif' | 'camt053' | 'mt940';
+  file: 'table' | 'pdf' | 'ofx' | 'qif' | 'camt053' | 'mt940' | 'alert';
 };
 
 export type UploadedFile = {
   sha256: string;
   name: string;
-  format: 'csv' | 'xlsx' | 'pdf' | 'ofx' | 'qif' | 'camt053' | 'mt940';
+  format: 'csv' | 'xlsx' | 'pdf' | 'ofx' | 'qif' | 'camt053' | 'mt940' | 'eml';
   rowCount: number;
   columnCount: number;
   rows: string[][];
@@ -242,6 +242,7 @@ export type ImportBatch = {
   duplicates: number;
   unreadable: number;
   pending: number;
+  fromAlerts: number;
 };
 
 export type StatementPeriod = {
@@ -268,6 +269,7 @@ export type ReviewRow = {
   batchId: string;
   accountId: string;
   fileName: string;
+  fromAlert: boolean;
   lineNumber: number;
   bookedOn: string;
   amount: Amount;
@@ -333,9 +335,38 @@ export type Reconciliation = {
   statements: StatementCheck[];
 };
 
+export type MailSecurity = 'Tls' | 'StartTls' | 'None';
+
+export type MailConnection = {
+  host: string;
+  port: number;
+  security: MailSecurity;
+  userName: string;
+  folder: string;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+  alertsFound: number;
+};
+
+export type UnplacedAlerts = {
+  formatId: string;
+  formatName: string;
+  institution: string | null;
+  hint: string;
+  count: number;
+  latest: string;
+};
+
+export type MailSettings = {
+  connection: MailConnection | null;
+  unplaced: UnplacedAlerts[];
+  banks: string[];
+};
+
 export type AccountSources = {
   imported: number;
   byHand: number;
+  alerts: number;
   batches: ImportBatch[];
 };
 
@@ -560,6 +591,19 @@ export const api = {
   addStatement: (accountId: string, statement: { id: string; on: string; closing: string }) =>
     send<Reconciliation>('POST', `/api/v1/accounts/${accountId}/statements`, statement),
   removeStatement: (id: string) => send<undefined>('DELETE', `/api/v1/statements/${id}`),
+  mail: () => send<MailSettings>('GET', '/api/v1/mail'),
+  saveMail: (mail: {
+    host: string;
+    port: number;
+    security: MailSecurity;
+    userName: string;
+    password: string | null;
+    folder: string | null;
+  }) => send<MailSettings>('PUT', '/api/v1/mail', mail),
+  checkMail: () => send<MailSettings>('POST', '/api/v1/mail/check'),
+  removeMail: () => send<undefined>('DELETE', '/api/v1/mail'),
+  placeAlerts: (placement: { formatId: string; hint: string; accountId: string }) =>
+    send<MailSettings>('POST', '/api/v1/mail/alerts/place', placement),
   accountSources: (accountId: string) => send<AccountSources>('GET', `/api/v1/accounts/${accountId}/sources`),
   createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),
   changeEntry: (entry: EntryRequest, revision: number) => sendWithRevision<Entry>('PUT', `/api/v1/entries/${entry.id}`, revision, entry),

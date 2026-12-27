@@ -11,7 +11,8 @@ public sealed partial record FormatSpec(
     string? Institution = null,
     string? Country = null,
     FormatLocale? Locale = null,
-    TableLayout? Table = null)
+    TableLayout? Table = null,
+    AlertLayout? Alert = null)
 {
     public const int CurrentSchema = 1;
 
@@ -49,9 +50,24 @@ public sealed partial record FormatSpec(
             yield return "locale.decimalSeparator must be \".\" or \",\"";
         }
 
-        if (File is FormatKind.Table or FormatKind.Pdf or FormatKind.Qif && Locale is null)
+        if (File is FormatKind.Table or FormatKind.Pdf or FormatKind.Qif or FormatKind.Alert && Locale is null)
         {
             yield return $"{File.ToString().ToLowerInvariant()} formats need a locale";
+        }
+
+        if (File == FormatKind.Alert)
+        {
+            foreach (var problem in AlertProblems())
+            {
+                yield return problem;
+            }
+
+            yield break;
+        }
+
+        if (Alert is not null)
+        {
+            yield return "only alert formats have an alert section";
         }
 
         if (File is not (FormatKind.Table or FormatKind.Pdf))
@@ -71,6 +87,25 @@ public sealed partial record FormatSpec(
         }
 
         foreach (var problem in TableProblems(Table))
+        {
+            yield return problem;
+        }
+    }
+
+    private IEnumerable<string> AlertProblems()
+    {
+        if (Table is not null)
+        {
+            yield return "only table and pdf formats have a table section";
+        }
+
+        if (Alert is null)
+        {
+            yield return "alert formats need an alert section";
+            yield break;
+        }
+
+        foreach (var problem in Alert.Problems())
         {
             yield return problem;
         }

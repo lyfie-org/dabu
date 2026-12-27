@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace Dabu.Core.Imports.Formats;
 
@@ -20,6 +21,7 @@ public sealed class FormatLibrary
     private static ReadOnlySpan<byte> OldExcelSignature => [0xD0, 0xCF, 0x11, 0xE0];
 
     private readonly List<FormatSpec> formats;
+    private readonly List<(FormatSpec Spec, AlertMessage Message, Regex Pattern)> alertPatterns;
 
     public FormatLibrary(IEnumerable<FormatSpec> formats)
     {
@@ -37,7 +39,12 @@ public sealed class FormatLibrary
             throw new InvalidDataException($"Format {repeated.Key} is defined more than once.");
         }
 
-        if (this.formats.Where(format => format.File is not (FormatKind.Table or FormatKind.Pdf)).GroupBy(format => format.File).FirstOrDefault(group => group.Count() > 1) is { } kind)
+        alertPatterns = this.formats
+            .Where(format => format.File == FormatKind.Alert)
+            .SelectMany(format => format.Alert!.Messages.Select(message => (format, message, message.Compile())))
+            .ToList();
+
+        if (this.formats.Where(format => format.File is not (FormatKind.Table or FormatKind.Pdf or FormatKind.Alert)).GroupBy(format => format.File).FirstOrDefault(group => group.Count() > 1) is { } kind)
         {
             throw new InvalidDataException($"Only one format can read {kind.Key} files.");
         }
@@ -59,6 +66,58 @@ public sealed class FormatLibrary
         {
             throw new InvalidDataException($"The format file does not follow schema {FormatSpec.CurrentSchema}: {exception.Message}", exception);
         }
+    }
+
+    public bool KnowsSender(string address) => formats.Any(format => format.Alert?.IsFrom(address) == true);
+
+    public AlertReading? ReadAlert(AlertMail mail)
+    {
+        var text = $"{mail.Subject} {mail.Text}";
+        foreach (var (spec, message, pattern) in alertPatterns.Where(candidate => candidate.Spec.Alert!.IsFrom(mail.From)))
+        {
+            Match match;
+            try
+            {
+                match = pattern.Match(text);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                continue;
+            }
+
+            if (match.Success && Reading(spec, message, match, mail) is { } reading)
+            {
+                return reading;
+            }
+        }
+
+        return null;
+    }
+
+    private static AlertReading? Reading(FormatSpec spec, AlertMessage message, Match match, AlertMail mail)
+    {
+        var locale = spec.Locale!;
+        if (!LocaleNumber.TryParse(match.Groups["amount"].Value, locale.DecimalSeparator[0], out var amount) || amount <= 0)
+        {
+            return null;
+        }
+
+        var hint = new string(match.Groups["account"].Value.Where(char.IsAsciiDigit).ToArray());
+        if (hint.Length == 0)
+        {
+            return null;
+        }
+
+        var dateText = match.Groups["date"].Value;
+        var bookedOn = DateText.TryParse(dateText, locale.DateOrder, out var date) ? date : DateOnly.FromDateTime(mail.Sent.DateTime);
+        return new AlertReading(
+            spec,
+            mail,
+            hint.Length > 4 ? hint[^4..] : hint,
+            bookedOn,
+            message.IsDebit ? -amount : amount,
+            MappedStatement.Clean(match.Groups["payee"].Value),
+            MappedStatement.CleanReference(match.Groups["reference"].Value));
     }
 
     public StatementFile Read(ReadOnlySpan<byte> content, string? password = null)

@@ -1,0 +1,16 @@
+From: Example Alerts <alerts@hdfcbank.net>
+To: arjun@example.com
+Subject: You have done a UPI txn. Check details!
+Date: Wed, 01 Apr 2026 09:14:05 +0530
+Message-ID: <hdfc-0001@alerts.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Dear Customer,
+
+Rs.1250.00 has been debited from account **1234 to VPA greenleaf@okexample GREEN LEAF GROCERS on 01-04-26. Your UPI transaction reference number is 610123456789.
+
+If you did not authorize this transaction, please report it immediately.
+
+Warm Regards,
+Example Alerts

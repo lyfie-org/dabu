@@ -1,0 +1,9 @@
+{
+  "format": "in-axis-bank-alert",
+  "parser": "in-axis-bank-alert/1",
+  "account": "2345",
+  "date": "2026-04-02",
+  "amount": "62000.00",
+  "payee": "NEFT/EXMPN26092123456/EXAMPLE TECHNOLOGIES PVT",
+  "reference": null
+}

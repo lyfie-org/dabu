@@ -19,6 +19,8 @@ public interface IImportStore
         Actor actor,
         CancellationToken cancellationToken);
 
+    Task<TrueUp> TrueUpAsync(Guid batchId, CancellationToken cancellationToken);
+
     Task<int> PendingForAccountThroughAsync(Guid accountId, DateOnly through, CancellationToken cancellationToken);
 
     Task<ImportBatch?> FindBatchAsync(Guid householdId, Guid id, CancellationToken cancellationToken);

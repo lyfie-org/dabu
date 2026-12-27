@@ -1,0 +1,12 @@
+From: Example Alerts <BankAlerts@kotak.com>
+To: arjun@example.com
+Subject: Kotak Bank: transaction alert
+Date: Wed, 01 Apr 2026 12:00:00 +0530
+Message-ID: <kotak-0002@alerts.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Dear Customer,
+Your account xx1234 is credited with Rs. 70,000.00 on 01-04-2026 from NEFT EXAMPLE TECHNOLOGIES PVT LTD SALARY. Reference no: EXMPN26091000001.
+Regards,
+Example Alerts

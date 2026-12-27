@@ -22,6 +22,7 @@ The folder name is the format's `id`.
 | QIF | Bank, cash and card accounts. Investment accounts are refused. |
 | CAMT.053 | ISO 20022 bank statements, one account per file. Entries marked pending are shown but not imported. |
 | MT940 | SWIFT statements, one account per file, including SEPA details in field 86. |
+| Email alerts | An **alert** format names the addresses a bank sends transaction alerts from and gives one pattern per kind of message. Dabu reads the subject and the text of the email (or the HTML with its tags removed) and takes the first pattern that matches. |
 
 ## format.json, schema 1
 
@@ -49,7 +50,7 @@ The folder name is the format's `id`.
 | `id` | Lowercase letters, digits and hyphens. A bank layout used in one country starts with its country code. |
 | `version` | Raise it when a change would read an existing file differently. Every imported row records the format and version that read it. |
 | `name`, `institution`, `country` | Shown to people. `country` is a two-letter ISO code; leave it out for formats used everywhere. |
-| `file` | `table`, `pdf`, `ofx`, `qif`, `camt053` or `mt940`. |
+| `file` | `table`, `pdf`, `ofx`, `qif`, `camt053`, `mt940` or `alert`. |
 | `locale.dateOrder` | `DayMonthYear`, `MonthDayYear` or `YearMonthDay`. Month names and four-digit years are understood in any order. |
 | `locale.decimalSeparator` | `.` or `,`. The other one, spaces and apostrophes are read as digit grouping. Dates and amounts always follow the format, never the language of the server or the browser. |
 | `table.header` | Every column name of the header row, in order. A file is recognised when one of its first 30 rows has exactly these names, ignoring case, repeated spaces and empty cells before or after. |
@@ -62,6 +63,25 @@ Only map `reference` to a column whose value is different for every transaction.
 `ofx`, `camt053` and `mt940` need no other fields; their opening and closing balances come from the file. `qif` needs a `locale`. `pdf` needs a `locale` and a `table` section, like `table`.
 
 A fixture of a password-protected PDF names its made-up password in the golden output as `"password"`.
+
+### Alert formats
+
+```json
+"alert": {
+  "senders": ["alerts@bank.example", "@notify.bank.example"],
+  "messages": [
+    { "direction": "debit", "pattern": "Rs\\.? ?(?<amount>[\\d,]+\\.\\d{2}) has been debited from account \\*\\*(?<account>\\d{4}) to (?<payee>.+?) on (?<date>\\d{2}-\\d{2}-\\d{2})" }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `alert.senders` | Addresses the bank sends alerts from. An entry starting with `@` matches the whole domain. Dabu downloads only mail from these senders. |
+| `alert.messages[].direction` | `debit` for money out, `credit` for money in. |
+| `alert.messages[].pattern` | A .NET regular expression, matched case-insensitively without backtracking, so it cannot slow the server down. It needs the groups `amount` and `account` (the digits the bank shows for the account); `date`, `payee` and `reference` are optional. Without a date, the day the email was sent is used. |
+
+Alert formats need a `locale` for their dates and amounts. Their fixtures are `.eml` files; one that is from the bank but is not a transaction (a "your statement is ready" email) should be included, and its golden output has every field `null`.
 
 ## Adding a format
 

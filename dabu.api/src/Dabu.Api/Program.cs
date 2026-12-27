@@ -4,6 +4,7 @@ using Dabu.Api.Hosting;
 using Dabu.Api.Imports;
 using Dabu.Api.Jobs;
 using Dabu.Api.Ledger;
+using Dabu.Api.Mail;
 using Dabu.Api.Rates;
 using Dabu.Api.Security;
 using Dabu.Api.Settings;
@@ -11,6 +12,7 @@ using Dabu.Api.Statements;
 using Dabu.Api.Updates;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Jobs;
+using Dabu.Core.Mail;
 using Dabu.Core.Statements;
 using Dabu.Core.Users;
 using Dabu.Data;
@@ -39,6 +41,10 @@ builder.Services.AddTransient<IJobHandler, HousekeepingJob>();
 builder.Services.AddTransient<IJobHandler, UpdateCheckJob>();
 builder.Services.AddHttpClient<RateFetcher>();
 builder.Services.AddTransient<IJobHandler>(provider => provider.GetRequiredService<RateFetcher>());
+builder.Services.AddSingleton<IMailbox, MailKitMailbox>();
+builder.Services.AddSingleton<AlertIntake>();
+builder.Services.AddSingleton<MailChecker>();
+builder.Services.AddTransient<IJobHandler, MailPollJob>();
 builder.Services.AddHostedService<JobWorker>();
 
 try
@@ -93,6 +99,7 @@ app.MapImportEndpoints();
 app.MapReviewEndpoints();
 app.MapSourceEndpoints();
 app.MapStatementEndpoints();
+app.MapMailEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

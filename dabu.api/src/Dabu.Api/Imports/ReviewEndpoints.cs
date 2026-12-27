@@ -34,14 +34,14 @@ public static class ReviewEndpoints
         var user = await CurrentUsers.RequireAsync(context, users, cancellationToken);
         var visible = (await accounts.ListVisibleAsync(user.Id, cancellationToken)).Select(account => account.Id).ToList();
         var pending = await imports.PendingAsync(user.HouseholdId, visible, Math.Clamp(limit ?? SetSize, 1, SetSize), cancellationToken);
-        var fileNames = new Dictionary<Guid, string>();
+        var batches = new Dictionary<Guid, ImportBatch>();
         var rows = new List<ReviewRow>(pending.Rows.Count);
         foreach (var row in pending.Rows)
         {
-            if (!fileNames.TryGetValue(row.BatchId, out var fileName))
+            if (!batches.TryGetValue(row.BatchId, out var batch))
             {
-                fileName = (await imports.FindBatchAsync(user.HouseholdId, row.BatchId, cancellationToken))!.FileName;
-                fileNames[row.BatchId] = fileName;
+                batch = (await imports.FindBatchAsync(user.HouseholdId, row.BatchId, cancellationToken))!;
+                batches[row.BatchId] = batch;
             }
 
             var transfers = await imports.TransferCandidatesAsync(row, visible, cancellationToken);
@@ -50,7 +50,8 @@ public static class ReviewEndpoints
                 row.Id,
                 row.BatchId,
                 row.AccountId,
-                fileName,
+                batch.FileName,
+                batch.Source == BatchSource.Alert,
                 row.LineNumber,
                 row.BookedOn!.Value,
                 AmountView.From(row.MinorUnits!.Value, row.Currency),

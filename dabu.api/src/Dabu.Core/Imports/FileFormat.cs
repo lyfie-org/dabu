@@ -9,4 +9,5 @@ public enum FileFormat
     Camt053,
     Mt940,
     Pdf,
+    Eml,
 }

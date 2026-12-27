@@ -1,6 +1,6 @@
 import type { StatementFormat } from '../../api';
 
-const standardNames: Record<Exclude<StatementFormat['file'], 'table' | 'pdf'>, string> = {
+const standardNames: Record<Exclude<StatementFormat['file'], 'table' | 'pdf' | 'alert'>, string> = {
   ofx: 'OFX and QFX',
   qif: 'QIF',
   camt053: 'CAMT.053',
@@ -9,7 +9,9 @@ const standardNames: Record<Exclude<StatementFormat['file'], 'table' | 'pdf'>, s
 
 export function KnownFormats({ formats }: { formats: StatementFormat[] }) {
   const layouts = formats.filter((format) => format.file === 'table' || format.file === 'pdf');
-  const standards = formats.flatMap((format) => (format.file === 'table' || format.file === 'pdf' ? [] : [standardNames[format.file]]));
+  const standards = formats.flatMap((format) =>
+    format.file === 'table' || format.file === 'pdf' || format.file === 'alert' ? [] : [standardNames[format.file]],
+  );
   return (
     <details className="known-formats">
       <summary>Layouts Dabu recognises</summary>

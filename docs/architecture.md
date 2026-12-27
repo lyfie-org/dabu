@@ -49,6 +49,12 @@ dotnet run --project dabu.api/bench/Dabu.Bench -c Release -- /tmp/dabu-bench 100
 - New rows wait in the review queue, shown in sets of up to 25. Accepting a row creates an entry; a row can also be split across categories, paired with the matching row from another account's statement as one transfer (across currencies too, keeping both amounts), or matched to an entry already in the ledger. Any decision can be undone while the entry is unchanged.
 - Each entry shows where it came from: the file, the line, the original cells, the parser and how often it was changed since. Each account shows how much of its history came from statements and how much was entered by hand.
 
+## Email alerts
+
+- A person can connect one IMAP mailbox. Its password is encrypted with a key kept in `/data/keys`, outside the database. A job checks the mailbox every 15 minutes, and the person can check at once. The folder is opened read-only, messages stay unread, and only mail from senders named in an alert format is downloaded; the first check looks back 30 days, later checks start after the last message seen.
+- Each alert is kept as an email file and read by its alert format. The first alert for an account the bank shows as, say, ending 1234 asks which Dabu account that is; after that, alerts for it go straight to the review queue as rows of their own.
+- Alerts are trued up by statements. When a statement row matches an alert row for the same account and amount within two days, the statement row takes its place: an alert still waiting for review is set aside, and an alert already accepted keeps its entry, which is linked to the statement row and moved to the statement's date. An alert that arrives after its statement row is set aside at once. Discarding a statement brings its set-aside alerts back. Each statement import records how many of its rows alerts had caught.
+
 ## Exchange rates and net worth
 
 - Rates are stored per day as fixed-point numbers with ten decimal places, marked as fetched or entered by hand. A daily job downloads the latest reference rates (`DABU_RATES_URL`, Frankfurter by default).

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="MimeKit" Version="5.1.1" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "in-axis-bank-alert",
+  "version": 1,
+  "name": "Axis Bank account alert",
+  "institution": "Axis Bank",
+  "country": "IN",
+  "file": "alert",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "alert": {
+    "senders": [
+      "alerts@axisbank.com"
+    ],
+    "messages": [
+      {
+        "direction": "debit",
+        "pattern": "Amount Debited: INR (?<amount>[\\d,]+(\\.\\d{1,2})?) Account Number: XX(?<account>\\d{4}) Date & Time: (?<date>\\d{2}-\\d{2}-\\d{2}), [\\d:]+ IST Transaction Info: (?<payee>.+?) If this transaction"
+      },
+      {
+        "direction": "credit",
+        "pattern": "Amount Credited: INR (?<amount>[\\d,]+(\\.\\d{1,2})?) Account Number: XX(?<account>\\d{4}) Date & Time: (?<date>\\d{2}-\\d{2}-\\d{2}), [\\d:]+ IST Transaction Info: (?<payee>.+?) If this transaction"
+      }
+    ]
+  }
+}

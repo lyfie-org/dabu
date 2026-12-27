@@ -1,0 +1,14 @@
+From: Example Alerts <customernotification@icicibank.com>
+To: arjun@example.com
+Subject: Transaction alert for your ICICI Bank account
+Date: Thu, 02 Apr 2026 11:05:00 +0530
+Message-ID: <icici-0002@alerts.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Dear Customer,
+
+Your ICICI Bank Account XX234 has been credited with INR 85,000.00 on 02-Apr-26. Info: NEFT-EXMPN26092000001-EXAMPLE TECHNOLOGIES PVT LTD. The Available Balance is INR 1,33,749.50.
+
+Sincerely,
+Example Alerts

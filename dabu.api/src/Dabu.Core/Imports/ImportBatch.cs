@@ -16,4 +16,6 @@ public sealed record ImportBatch(
     int RowsAdded,
     int RowsDuplicate,
     int RowsUnreadable,
-    int RowsPending);
+    int RowsPending,
+    BatchSource Source = BatchSource.File,
+    int RowsFromAlerts = 0);

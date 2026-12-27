@@ -1,0 +1,9 @@
+From: Example Alerts <alerts@axisbank.com>
+To: arjun@example.com
+Subject: Debit transaction alert
+Date: Wed, 01 Apr 2026 10:15:40 +0530
+Message-ID: <axis-0001@alerts.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html><head><style>td{font-family:sans-serif}</style></head><body><table><tr><td>Dear Customer,</td></tr><tr><td>Amount Debited: INR 180.00</td></tr><tr><td>Account Number: XX2345</td></tr><tr><td>Date &amp; Time: 01-04-26, 10:15:32 IST</td></tr><tr><td>Transaction Info: UPI/P2M/610198765432/Example Cafe</td></tr><tr><td>If this transaction was not done by you, please call us.</td></tr></table></body></html>

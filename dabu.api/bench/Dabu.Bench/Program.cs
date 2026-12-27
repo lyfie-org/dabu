@@ -63,10 +63,13 @@ var results = new List<Measurement>
 };
 
 var imports = services.GetRequiredService<IImportStore>();
-var statement = Seed.Statement(10_000);
-results.Add(await Measure.OnceAsync("Import 10,000 statement rows", 3000, () => Seed.ImportAsync(imports, seed, statement)));
-results.Add(await Measure.OnceAsync("Import the same 10,000 rows again", 3000, () => Seed.ImportAsync(imports, seed, statement)));
-results.Add(await Measure.OnceAsync("Import 10,000 OFX transactions", 3000, () => Seed.ImportAsync(imports, seed, Seed.Ofx(10_000))));
+var statement = Seed.Statement(10_000, 11);
+results.Add(await Measure.OnceAsync("Import 10,000 statement rows", 3000, () => Seed.ImportAsync(imports, seed, statement, BatchSource.File)));
+results.Add(await Measure.OnceAsync("Import the same 10,000 rows again", 3000, () => Seed.ImportAsync(imports, seed, statement, BatchSource.File)));
+results.Add(await Measure.OnceAsync("Import 10,000 OFX transactions", 3000, () => Seed.ImportAsync(imports, seed, Seed.Ofx(10_000), BatchSource.File)));
+var alerted = Seed.Statement(10_000, 17);
+await Seed.ImportAsync(imports, seed, alerted, BatchSource.Alert);
+results.Add(await Measure.OnceAsync("Import 10,000 rows alerts brought in", 3000, () => Seed.ImportAsync(imports, seed, alerted, BatchSource.File)));
 results.Add(await Measure.ReadAsync("Review set of 25 with matches", directory, 150, 30, async () =>
 {
     var pending = await imports.PendingAsync(seed.HouseholdId, seed.AccountIds, 25, CancellationToken.None);
@@ -189,9 +192,9 @@ internal static class Seed
         analyze.ExecuteNonQuery();
     }
 
-    public static byte[] Statement(int rows)
+    public static byte[] Statement(int rows, int randomSeed)
     {
-        var random = new Random(11);
+        var random = new Random(randomSeed);
         var text = new StringBuilder("Txn Date,Narration,Ref No,Withdrawal,Deposit,Balance\n");
         for (var index = 0; index < rows; index++)
         {
@@ -221,7 +224,7 @@ internal static class Seed
         return Encoding.UTF8.GetBytes(text.ToString());
     }
 
-    public static async Task<ImportWriteOutcome> ImportAsync(IImportStore imports, SeedData seed, byte[] content)
+    public static async Task<TrueUp> ImportAsync(IImportStore imports, SeedData seed, byte[] content, BatchSource source)
     {
         var now = DateTimeOffset.UtcNow;
         var sha256 = Convert.ToHexStringLower(SHA256.HashData(content));
@@ -230,13 +233,14 @@ internal static class Seed
         var rupees = Currencies.Find("INR");
         var mapping = statement is StatementTable { Spec: null } table ? MappingGuess.From(table.Rows)! : null;
         var lines = mapping is null ? statement.Lines(rupees) : ((StatementTable)statement).Lines(mapping, rupees);
-        var fingerprints = Fingerprints.Of(lines);
+        var fingerprints = source == BatchSource.Alert ? lines.Select((_, index) => (string?)$"alert:{index}").ToList() : Fingerprints.Of(lines);
         var batch = new ImportBatch(Guid.CreateVersion7(now), seed.HouseholdId, seed.AccountIds[0], sha256, "statement", statement.Spec?.Parser ?? MappedStatement.Parser,
-            mapping, statement.Rows[0], null, seed.UserId, now, lines.Count, 0, 0, 0, 0);
+            mapping, statement.Rows[0], null, seed.UserId, now, lines.Count, 0, 0, 0, 0, source);
         var rows = lines.Select((line, index) => new ImportRow(Guid.CreateVersion7(now), batch.Id, seed.HouseholdId, seed.AccountIds[0], line.LineNumber,
             line.Cells, fingerprints[index], line.BookedOn, line.MinorUnits, "INR", line.Payee, line.Memo, line.Reference,
             line.Problem is null ? ImportRowStatus.Pending : ImportRowStatus.Unreadable, line.Problem, null)).ToList();
-        return await imports.CreateBatchAsync(batch, rows, null, seed.Actor, CancellationToken.None);
+        await imports.CreateBatchAsync(batch, rows, null, seed.Actor, CancellationToken.None);
+        return await imports.TrueUpAsync(batch.Id, CancellationToken.None);
     }
 
     public static Entry Expense(SeedData seed, int index)

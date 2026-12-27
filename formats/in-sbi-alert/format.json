@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "in-sbi-alert",
+  "version": 1,
+  "name": "State Bank of India account alert",
+  "institution": "State Bank of India",
+  "country": "IN",
+  "file": "alert",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "alert": {
+    "senders": [
+      "@alerts.sbi.co.in"
+    ],
+    "messages": [
+      {
+        "direction": "debit",
+        "pattern": "A/C X+(?<account>\\d{4,6}) has a debit by (?<payee>[a-z ]+?) of Rs (?<amount>[\\d,]+(\\.\\d{1,2})?) on (?<date>\\d{2}/\\d{2}/\\d{2})"
+      },
+      {
+        "direction": "credit",
+        "pattern": "A/C X+(?<account>\\d{4,6}) has a credit by (?<payee>[a-z ]+?) of Rs (?<amount>[\\d,]+(\\.\\d{1,2})?) on (?<date>\\d{2}/\\d{2}/\\d{2})"
+      }
+    ]
+  }
+}

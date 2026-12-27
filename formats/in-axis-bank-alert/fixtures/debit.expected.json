@@ -1,0 +1,9 @@
+{
+  "format": "in-axis-bank-alert",
+  "parser": "in-axis-bank-alert/1",
+  "account": "2345",
+  "date": "2026-04-01",
+  "amount": "-180.00",
+  "payee": "UPI/P2M/610198765432/Example Cafe",
+  "reference": null
+}

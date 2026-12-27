@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, type Account, type AccountSources } from '../../api';
 import { useAppData } from '../../AppData';
-import { formatDate } from '../../dates';
+import { formatDate, localDate } from '../../dates';
 
 export function AccountSourcesPanel({ account }: { account: Account }) {
   const { settings, locale } = useAppData();
@@ -34,7 +34,9 @@ export function AccountSourcesPanel({ account }: { account: Account }) {
         )}
       </div>
       <p>
-        {sources.imported} {sources.imported === 1 ? 'entry' : 'entries'} from statements, {sources.byHand} entered by hand.
+        {sources.imported} {sources.imported === 1 ? 'entry' : 'entries'} from statements and email alerts, {sources.byHand} entered by
+        hand.
+        {sources.alerts > 0 && ` ${sources.alerts} ${sources.alerts === 1 ? 'alert has' : 'alerts have'} been read from email.`}
       </p>
       {sources.batches.length > 0 && (
         <div className="table-scroll">
@@ -60,7 +62,7 @@ export function AccountSourcesPanel({ account }: { account: Account }) {
                   <td>
                     <a href={`/api/v1/files/${batch.sha256}`}>{batch.fileName}</a>
                   </td>
-                  <td>{formatDate(batch.createdAt.slice(0, 10), settings.dateFormat, locale)}</td>
+                  <td>{formatDate(localDate(batch.createdAt), settings.dateFormat, locale)}</td>
                   <td className="numeric">{batch.added}</td>
                   <td className="numeric">{batch.duplicates}</td>
                   <td className="numeric">{batch.pending > 0 ? <Link to="/review">{batch.pending}</Link> : 0}</td>

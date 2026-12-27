@@ -7,4 +7,6 @@ public sealed record DataDirectory(string Root)
     public string SnapshotFolder => Path.Combine(Root, "snapshots");
 
     public string BlobFolder => Path.Combine(Root, "blobs");
+
+    public string SecretKeyFile => Path.Combine(Root, "keys", "secrets.key");
 }

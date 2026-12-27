@@ -18,6 +18,7 @@ internal static class ImportRows
             import_batch.parser, import_batch.mapping, import_batch.header, import_batch.profile_name, import_batch.created_by,
             import_batch.created_at, import_batch.rows_read, import_batch.rows_added, import_batch.rows_duplicate,
             import_batch.rows_unreadable,
+            import_batch.source, import_batch.rows_from_alerts,
             (select count(*) from import_row where import_row.batch_id = import_batch.id and import_row.status = 'pending') as rows_pending
         from import_batch
         """;
@@ -84,6 +85,8 @@ internal static class ImportRows
         int RowsAdded,
         int RowsDuplicate,
         int RowsUnreadable,
+        string Source,
+        int RowsFromAlerts,
         int RowsPending)
     {
         public ImportBatch ToBatch() =>
@@ -103,6 +106,8 @@ internal static class ImportRows
                 RowsAdded,
                 RowsDuplicate,
                 RowsUnreadable,
-                RowsPending);
+                RowsPending,
+                Enum.Parse<BatchSource>(Source, ignoreCase: true),
+                RowsFromAlerts);
     }
 }

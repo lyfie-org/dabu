@@ -7,6 +7,7 @@ const row: ReviewRow = {
   batchId: 'b1',
   accountId: 'a1',
   fileName: 'statement.csv',
+  fromAlert: false,
   lineNumber: 4,
   bookedOn: '2026-12-03',
   amount: { amount: '-25000.00', currency: 'INR' },

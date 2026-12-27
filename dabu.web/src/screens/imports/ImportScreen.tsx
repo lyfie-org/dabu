@@ -243,6 +243,12 @@ function ImportResult({ batchId }: { batchId: string }) {
             </li>
           )}
         </ul>
+        {batch.fromAlerts > 0 && (
+          <p>
+            Email alerts had already brought in {batch.fromAlerts} of these {batch.fromAlerts === 1 ? 'transaction' : 'transactions'}; the
+            statement replaced {batch.fromAlerts === 1 ? 'it' : 'them'} instead of adding {batch.fromAlerts === 1 ? 'it' : 'them'} twice.
+          </p>
+        )}
         {statement && (
           <p>
             The statement {statement.from ? `runs from ${date(statement.from)} to ${date(statement.to)} and` : `to ${date(statement.to)}`}{' '}

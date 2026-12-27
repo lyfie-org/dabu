@@ -65,7 +65,8 @@ public sealed record BatchView(
     int Added,
     int Duplicates,
     int Unreadable,
-    int Pending)
+    int Pending,
+    int FromAlerts)
 {
     public static BatchView From(ImportBatch batch) =>
         new(
@@ -81,7 +82,8 @@ public sealed record BatchView(
             batch.RowsAdded,
             batch.RowsDuplicate,
             batch.RowsUnreadable,
-            batch.RowsPending);
+            batch.RowsPending,
+            batch.RowsFromAlerts);
 }
 
 public sealed record BatchDetail(BatchView Batch, IReadOnlyList<UnreadableLine> Problems, StatementPeriodView? Statement);
@@ -110,6 +112,7 @@ public sealed record ReviewRow(
     Guid BatchId,
     Guid AccountId,
     string FileName,
+    bool FromAlert,
     int LineNumber,
     DateOnly BookedOn,
     AmountView Amount,
@@ -155,4 +158,4 @@ public sealed record SourceView(
             source.Row.Status.ToString().ToLowerInvariant());
 }
 
-public sealed record AccountSources(int Imported, int ByHand, IReadOnlyList<BatchView> Batches);
+public sealed record AccountSources(int Imported, int ByHand, int Alerts, IReadOnlyList<BatchView> Batches);

@@ -1,0 +1,9 @@
+{
+  "format": "in-hdfc-bank-alert",
+  "parser": "in-hdfc-bank-alert/1",
+  "account": "1234",
+  "date": "2026-04-01",
+  "amount": "-1250.00",
+  "payee": "VPA greenleaf@okexample GREEN LEAF GROCERS",
+  "reference": "610123456789"
+}

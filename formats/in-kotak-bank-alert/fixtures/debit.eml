@@ -1,0 +1,12 @@
+From: Example Alerts <BankAlerts@kotak.com>
+To: arjun@example.com
+Subject: Kotak Bank: transaction alert
+Date: Wed, 01 Apr 2026 07:45:00 +0530
+Message-ID: <kotak-0001@alerts.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Dear Customer,
+Your account xx1234 is debited for Rs. 450.00 on 01-04-2026 towards UPI/Example Pharmacy/610111111111. Reference no: 610111111111.
+Regards,
+Example Alerts

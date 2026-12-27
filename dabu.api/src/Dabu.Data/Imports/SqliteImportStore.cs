@@ -14,6 +14,7 @@ namespace Dabu.Data.Imports;
 internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter writer, BlobStore blobs, TimeProvider time) : IImportStore
 {
     private const int MatchWindowDays = 3;
+    private const int AlertWindowDays = 2;
 
     public async Task SaveFileAsync(EvidenceFile file, byte[] content, CancellationToken cancellationToken)
     {
@@ -65,9 +66,9 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
             await connection.ExecuteAsync(
                 """
                 insert into import_batch (id, household_id, account_id, file_sha256, file_name, parser, mapping, header, profile_name,
-                    created_by, created_at, rows_read, rows_added, rows_duplicate, rows_unreadable)
+                    created_by, created_at, rows_read, rows_added, rows_duplicate, rows_unreadable, source)
                 values (@Id, @HouseholdId, @AccountId, @FileSha256, @FileName, @Parser, @Mapping, @Header, @ProfileName,
-                    @CreatedBy, @CreatedAt, @RowsRead, 0, 0, 0)
+                    @CreatedBy, @CreatedAt, @RowsRead, 0, 0, 0, @Source)
                 """,
                 new
                 {
@@ -83,6 +84,7 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
                     batch.CreatedBy,
                     batch.CreatedAt,
                     batch.RowsRead,
+                    Source = batch.Source.ToString().ToLowerInvariant(),
                 },
                 transaction);
 
@@ -168,6 +170,8 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
 
             await connection.ExecuteAsync(
                 """
+                update import_row set status = case when status = 'skipped' then 'pending' else status end, superseded_by = null
+                where superseded_by in (select id from import_row where batch_id = @id and status in ('pending', 'unreadable'));
                 delete from import_row where batch_id = @id and status in ('pending', 'unreadable');
                 delete from statement where batch_id = @id and not exists (select 1 from import_row where batch_id = @id);
                 delete from import_batch where id = @id and not exists (select 1 from import_row where batch_id = @id);
@@ -176,6 +180,67 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
                 transaction);
             await AuditTrail.AppendAsync(connection, transaction, time.GetUtcNow(), actor, "import.discarded", id.ToString());
             return true;
+        }, cancellationToken);
+
+    public Task<TrueUp> TrueUpAsync(Guid batchId, CancellationToken cancellationToken) =>
+        writer.WriteAsync(async (connection, transaction) =>
+        {
+            var batch = await connection.QuerySingleAsync<TrueUpBatch>(
+                "select account_id, source from import_batch where id = @batchId",
+                new { batchId },
+                transaction);
+            var fromStatement = batch.Source == "file";
+            var otherSideExists = await connection.ExecuteScalarAsync<long>(
+                "select exists (select 1 from import_batch where account_id = @AccountId and source = @source)",
+                new { batch.AccountId, source = fromStatement ? "alert" : "file" },
+                transaction) == 1;
+            if (!otherSideExists)
+            {
+                return new TrueUp(0, []);
+            }
+
+            var rows = await connection.QueryAsync<TrueUpRow>(
+                "select id, status, entry_id, booked_on, minor_units from import_row where batch_id = @batchId and status = 'pending'",
+                new { batchId },
+                transaction);
+            var matched = 0;
+            var entriesToMove = new List<(Guid EntryId, DateOnly BookedOn)>();
+            foreach (var row in rows)
+            {
+                var counterpart = await CounterpartAsync(connection, transaction, batch.AccountId, row, fromStatement);
+                if (counterpart is null)
+                {
+                    continue;
+                }
+
+                matched++;
+                if (!fromStatement)
+                {
+                    await Supersede(connection, transaction, row.Id, counterpart.Id, "skipped");
+                }
+                else if (counterpart.Status == "pending")
+                {
+                    await Supersede(connection, transaction, counterpart.Id, row.Id, "skipped");
+                }
+                else
+                {
+                    await Supersede(connection, transaction, counterpart.Id, row.Id, counterpart.Status);
+                    await connection.ExecuteAsync(
+                        "update import_row set status = 'linked', entry_id = @EntryId where id = @Id",
+                        new { counterpart.EntryId, row.Id },
+                        transaction);
+                    if (counterpart.BookedOn != row.BookedOn)
+                    {
+                        entriesToMove.Add((counterpart.EntryId!.Value, row.BookedOn));
+                    }
+                }
+            }
+
+            await connection.ExecuteAsync(
+                "update import_batch set rows_from_alerts = @matched where id = @batchId and source = 'file'",
+                new { matched, batchId },
+                transaction);
+            return new TrueUp(matched, entriesToMove);
         }, cancellationToken);
 
     public async Task<int> PendingForAccountThroughAsync(Guid accountId, DateOnly through, CancellationToken cancellationToken)
@@ -498,6 +563,46 @@ internal sealed class SqliteImportStore(SqliteDatabase database, SqliteWriter wr
             "update import_row set status = @Status, entry_id = @entryId, decided_by = @UserId, decided_at = @decidedAt where id in @Ids",
             new { Status = ImportRows.StatusColumn(status), entryId, actor.UserId, decidedAt, Ids = GuidKeys.Of(rowIds) },
             transaction);
+
+    private static Task<TrueUpRow?> CounterpartAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        Guid accountId,
+        TrueUpRow row,
+        bool fromStatement) =>
+        connection.QuerySingleOrDefaultAsync<TrueUpRow>(
+            fromStatement
+                ? """
+                  select import_row.id, import_row.status, import_row.entry_id, import_row.booked_on, import_row.minor_units
+                  from import_row join import_batch on import_batch.id = import_row.batch_id
+                  where import_row.account_id = @accountId and import_row.minor_units = @MinorUnits and import_row.fingerprint is not null
+                      and import_row.booked_on between @earliest and @latest
+                      and import_batch.source = 'alert' and import_row.status in ('pending', 'accepted') and import_row.superseded_by is null
+                  order by abs(julianday(import_row.booked_on) - julianday(@BookedOn)), import_row.id
+                  limit 1
+                  """
+                : """
+                  select import_row.id, import_row.status, import_row.entry_id, import_row.booked_on, import_row.minor_units
+                  from import_row join import_batch on import_batch.id = import_row.batch_id
+                  where import_row.account_id = @accountId and import_row.minor_units = @MinorUnits and import_row.fingerprint is not null
+                      and import_row.booked_on between @earliest and @latest and import_batch.source = 'file'
+                      and import_row.status in ('pending', 'accepted', 'linked', 'skipped')
+                      and not exists (select 1 from import_row alert where alert.superseded_by = import_row.id)
+                  order by abs(julianday(import_row.booked_on) - julianday(@BookedOn)), import_row.id
+                  limit 1
+                  """,
+            new { accountId, row.MinorUnits, row.BookedOn, earliest = row.BookedOn.AddDays(-AlertWindowDays), latest = row.BookedOn.AddDays(AlertWindowDays) },
+            transaction);
+
+    private static Task Supersede(SqliteConnection connection, SqliteTransaction transaction, Guid alertRowId, Guid statementRowId, string status) =>
+        connection.ExecuteAsync(
+            "update import_row set status = @status, superseded_by = @statementRowId where id = @alertRowId",
+            new { status, statementRowId, alertRowId },
+            transaction);
+
+    private sealed record TrueUpBatch(Guid AccountId, string Source);
+
+    private sealed record TrueUpRow(Guid Id, string Status, Guid? EntryId, DateOnly BookedOn, long MinorUnits);
 
     private sealed record FileRecord(Guid HouseholdId, string Sha256, string Name, string Format, long Size, Guid UploadedBy, DateTimeOffset UploadedAt)
     {

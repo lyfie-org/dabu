@@ -8,4 +8,5 @@ public enum FormatKind
     Camt053,
     Mt940,
     Pdf,
+    Alert,
 }

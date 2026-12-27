@@ -12,6 +12,7 @@ const rent = {
   batchId: 'batch-1',
   accountId: 'savings',
   fileName: 'december.csv',
+  fromAlert: false,
   lineNumber: 4,
   bookedOn: '2026-12-03',
   amount: { amount: '-25000.00', currency: 'INR' },

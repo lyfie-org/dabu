@@ -1,0 +1,9 @@
+{
+  "format": "in-icici-bank-alert",
+  "parser": "in-icici-bank-alert/1",
+  "account": "234",
+  "date": "2026-04-02",
+  "amount": "85000.00",
+  "payee": "NEFT-EXMPN26092000001-EXAMPLE TECHNOLOGIES PVT LTD",
+  "reference": null
+}

@@ -1,0 +1,9 @@
+{
+  "format": "in-kotak-bank-alert",
+  "parser": "in-kotak-bank-alert/1",
+  "account": "1234",
+  "date": "2026-04-01",
+  "amount": "70000.00",
+  "payee": "NEFT EXAMPLE TECHNOLOGIES PVT LTD SALARY",
+  "reference": "EXMPN26091000001"
+}

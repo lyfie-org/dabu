@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type PersonalSettings, type Session } from '../../api';
+import { MailSection } from './MailSection';
 import { PreferencesForm } from './PreferencesForm';
 import { SecuritySection } from './SecuritySection';
 import { SessionList } from './SessionList';
@@ -24,6 +25,7 @@ export function SettingsScreen() {
         <h2 id="preferences-heading">Preferences</h2>
         {settings && <PreferencesForm saved={settings} />}
       </section>
+      <MailSection />
       <SecuritySection />
       <section className="settings-section" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading">Signed-in devices</h2>

@@ -1,0 +1,9 @@
+From: Example Alerts <alerts@axisbank.com>
+To: arjun@example.com
+Subject: Credit transaction alert
+Date: Thu, 02 Apr 2026 09:00:00 +0530
+Message-ID: <axis-0002@alerts.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html><body><p>Dear Customer,</p><p>Amount Credited: INR 62,000.00</p><p>Account Number: XX2345</p><p>Date &amp; Time: 02-04-26, 08:59:10 IST</p><p>Transaction Info: NEFT/EXMPN26092123456/EXAMPLE TECHNOLOGIES PVT</p><p>If this transaction was not done by you, please call us.</p></body></html>

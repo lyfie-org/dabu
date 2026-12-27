@@ -1,3 +1,4 @@
+using Dabu.Api.Mail;
 using Dabu.Api.Rates;
 using Dabu.Api.Updates;
 using Dabu.Core.Jobs;
@@ -36,6 +37,8 @@ public sealed class JobWorker(
         var now = time.GetUtcNow();
         var day = now.ToString("yyyy-MM-dd");
         await queue.EnqueueAsync(HousekeepingJob.JobKind, $"{HousekeepingJob.JobKind}:{day}", now, cancellationToken);
+        var slot = now.ToUnixTimeSeconds() / (long)MailPollJob.Interval.TotalSeconds;
+        await queue.EnqueueAsync(MailPollJob.JobKind, $"{MailPollJob.JobKind}:{slot}", now, cancellationToken);
         if (!environment.IsDevelopment())
         {
             await queue.EnqueueAsync(UpdateCheckJob.JobKind, $"{UpdateCheckJob.JobKind}:{day}", now, cancellationToken);

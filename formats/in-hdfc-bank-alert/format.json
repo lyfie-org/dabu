@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "in-hdfc-bank-alert",
+  "version": 1,
+  "name": "HDFC Bank account alert",
+  "institution": "HDFC Bank",
+  "country": "IN",
+  "file": "alert",
+  "locale": {
+    "dateOrder": "DayMonthYear",
+    "decimalSeparator": "."
+  },
+  "alert": {
+    "senders": [
+      "alerts@hdfcbank.net"
+    ],
+    "messages": [
+      {
+        "direction": "debit",
+        "pattern": "Rs\\.? ?(?<amount>[\\d,]+(\\.\\d{1,2})?) has been debited from account \\*\\*(?<account>\\d{4}) to (?<payee>.+?) on (?<date>\\d{2}-\\d{2}-\\d{2})\\.( Your UPI transaction reference number is (?<reference>\\d+))?"
+      },
+      {
+        "direction": "credit",
+        "pattern": "Rs\\.? ?(?<amount>[\\d,]+(\\.\\d{1,2})?) is successfully credited to your account \\*\\*(?<account>\\d{4}) by (?<payee>.+?) on (?<date>\\d{2}-\\d{2}-\\d{2})\\.( Your UPI transaction reference number is (?<reference>\\d+))?"
+      }
+    ]
+  }
+}

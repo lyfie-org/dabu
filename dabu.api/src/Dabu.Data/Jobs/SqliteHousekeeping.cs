@@ -32,6 +32,9 @@ internal sealed class SqliteHousekeeping(SqliteWriter writer, BlobStore blobs, T
                         and not exists (
                             select 1 from import_batch
                             where import_batch.household_id = evidence_file.household_id and import_batch.file_sha256 = evidence_file.sha256)
+                        and not exists (
+                            select 1 from mail_alert
+                            where mail_alert.household_id = evidence_file.household_id and mail_alert.file_sha256 = evidence_file.sha256)
                     returning sha256
                     """,
                     new { filesBefore = now - UnusedFileRetention },

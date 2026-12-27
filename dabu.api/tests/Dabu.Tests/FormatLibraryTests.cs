@@ -20,7 +20,7 @@ public sealed class FormatLibraryTests
     public static TheoryData<string, string> FixturesAndCultures()
     {
         var data = new TheoryData<string, string>();
-        foreach (var fixture in FormatFixtures.Files())
+        foreach (var fixture in FormatFixtures.Files().Where(file => !IsAlert(file)))
         {
             foreach (var culture in new[] { "en-IN", "de-DE" })
             {
@@ -29,6 +29,39 @@ public sealed class FormatLibraryTests
         }
 
         return data;
+    }
+
+    public static TheoryData<string> AlertFixtures() =>
+        new(FormatFixtures.Files().Where(IsAlert).Select(file => Path.GetRelativePath(FormatFixtures.Folder, file)));
+
+    [Theory]
+    [MemberData(nameof(AlertFixtures))]
+    public void AlertFixtureReadsAsItsGoldenOutput(string fixture)
+    {
+        var path = Path.Combine(FormatFixtures.Folder, fixture);
+        var expectedPath = FormatFixtures.ExpectedFor(path);
+        var mail = AlertMail.Read(File.ReadAllBytes(path));
+
+        var reading = FormatLibrary.Shipped.ReadAlert(mail);
+        var actual = reading is null
+            ? new AlertGolden(null, null, null, null, null, null, null)
+            : new AlertGolden(
+                reading.Spec.Id,
+                reading.Spec.Parser,
+                reading.AccountHint,
+                reading.BookedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                reading.Amount.ToString(CultureInfo.InvariantCulture),
+                reading.Payee,
+                reading.Reference);
+        var json = JsonSerializer.Serialize(actual, GoldenJson) + "\n";
+        if (Environment.GetEnvironmentVariable("DABU_UPDATE_GOLDENS") == "1")
+        {
+            File.WriteAllText(expectedPath, json);
+        }
+
+        Assert.True(FormatLibrary.Shipped.KnowsSender(mail.From));
+        Assert.True(reading is null || reading.Spec.Id == fixture.Split(Path.DirectorySeparatorChar)[0]);
+        Assert.Equal(File.ReadAllText(expectedPath).ReplaceLineEndings("\n"), json);
     }
 
     [Fact]
@@ -81,7 +114,7 @@ public sealed class FormatLibraryTests
     [Fact]
     public void EachTableOrPdfFixtureMatchesOnlyItsOwnFormat()
     {
-        foreach (var fixture in FormatFixtures.Files())
+        foreach (var fixture in FormatFixtures.Files().Where(file => !IsAlert(file)))
         {
             var password = JsonSerializer.Deserialize<Golden>(File.ReadAllText(FormatFixtures.ExpectedFor(fixture)), GoldenJson)!.Password;
             if (FormatLibrary.Shipped.Read(File.ReadAllBytes(fixture), password) is not StatementTable table)
@@ -180,6 +213,10 @@ public sealed class FormatLibraryTests
         IReadOnlyList<string> Header,
         GoldenPeriod? Period,
         IReadOnlyList<GoldenLine> Lines);
+
+    private static bool IsAlert(string file) => file.EndsWith(".eml", StringComparison.Ordinal);
+
+    private sealed record AlertGolden(string? Format, string? Parser, string? Account, string? Date, string? Amount, string? Payee, string? Reference);
 
     private sealed record GoldenPeriod(string? From, string To, string? Opening, string Closing);
 

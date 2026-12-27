@@ -1,0 +1,9 @@
+{
+  "format": "in-icici-bank-alert",
+  "parser": "in-icici-bank-alert/1",
+  "account": "234",
+  "date": "2026-04-01",
+  "amount": "-1250.50",
+  "payee": "UPI-610100001111-Groceries",
+  "reference": null
+}

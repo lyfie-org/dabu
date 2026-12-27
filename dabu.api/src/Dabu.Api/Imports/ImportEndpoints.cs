@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Dabu.Api.Accounts;
+using Dabu.Core.Audit;
 using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Ledger;
@@ -140,6 +141,7 @@ public static class ImportEndpoints
         IUserStore users,
         IAccountStore accounts,
         IImportStore imports,
+        IEntryStore entries,
         IImportProfileStore profiles,
         FormatLibrary formats,
         TimeProvider time,
@@ -226,6 +228,11 @@ public static class ImportEndpoints
         if (outcome == ImportWriteOutcome.Stale)
         {
             return Results.Problem("That import id is already in use.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (outcome == ImportWriteOutcome.Done)
+        {
+            await TrueUpAlertsAsync(batch.Id, user.HouseholdId, imports, entries, Actors.From(context), cancellationToken);
         }
 
         var saved = await imports.FindBatchAsync(user.HouseholdId, batch.Id, cancellationToken);
@@ -369,6 +376,24 @@ public static class ImportEndpoints
         return new Reading(table.Lines(mapping, currency), MappedStatement.Parser, mapping, table.HeaderFor(mapping));
     }
 
+    private static async Task TrueUpAlertsAsync(
+        Guid batchId,
+        Guid householdId,
+        IImportStore imports,
+        IEntryStore entries,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var trueUp = await imports.TrueUpAsync(batchId, cancellationToken);
+        foreach (var (entryId, bookedOn) in trueUp.EntriesToMove)
+        {
+            if (await entries.FindAsync(householdId, entryId, cancellationToken) is { } entry && entry.BookedOn != bookedOn)
+            {
+                await entries.UpdateAsync(entry with { BookedOn = bookedOn }, entry.Revision, actor, cancellationToken);
+            }
+        }
+    }
+
     private static string? PasswordFrom(HttpContext context) => context.Request.Headers["X-Statement-Password"].FirstOrDefault();
 
     private static IResult PasswordProblem(PasswordRequiredException exception) =>
@@ -400,6 +425,8 @@ public static class ImportEndpoints
         FileFormat.Ofx => "application/x-ofx",
         FileFormat.Qif => "application/qif",
         FileFormat.Camt053 => "application/xml",
+        FileFormat.Pdf => "application/pdf",
+        FileFormat.Eml => "message/rfc822",
         _ => "text/plain",
     };
 

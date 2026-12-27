@@ -1,0 +1,14 @@
+From: Example Alerts <customernotification@icicibank.com>
+To: arjun@example.com
+Subject: Transaction alert for your ICICI Bank account
+Date: Wed, 01 Apr 2026 08:30:00 +0530
+Message-ID: <icici-0001@alerts.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Dear Customer,
+
+Your ICICI Bank Account XX234 has been debited with INR 1,250.50 on 01-Apr-26. Info: UPI-610100001111-Groceries. The Available Balance is INR 48,749.50.
+
+Sincerely,
+Example Alerts

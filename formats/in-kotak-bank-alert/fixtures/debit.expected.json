@@ -1,0 +1,9 @@
+{
+  "format": "in-kotak-bank-alert",
+  "parser": "in-kotak-bank-alert/1",
+  "account": "1234",
+  "date": "2026-04-01",
+  "amount": "-450.00",
+  "payee": "UPI/Example Pharmacy/610111111111",
+  "reference": "610111111111"
+}

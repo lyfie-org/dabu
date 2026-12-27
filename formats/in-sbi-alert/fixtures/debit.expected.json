@@ -1,0 +1,9 @@
+{
+  "format": "in-sbi-alert",
+  "parser": "in-sbi-alert/1",
+  "account": "5678",
+  "date": "2026-04-02",
+  "amount": "-2310.00",
+  "payee": "transfer",
+  "reference": null
+}
