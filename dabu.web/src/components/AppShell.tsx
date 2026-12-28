@@ -58,6 +58,12 @@ export function AppShell({ theme, onToggleTheme, onSignOut, banner, children }: 
           <NavLink to="/review" className="button button-quiet">
             Review{waiting > 0 && <span className="count">{waiting}</span>}
           </NavLink>
+          <NavLink to="/bills" className="button button-quiet">
+            Bills
+          </NavLink>
+          <NavLink to="/rules" className="button button-quiet">
+            Rules
+          </NavLink>
           <NavLink to="/categories" className="button button-quiet">
             Categories
           </NavLink>

@@ -16,13 +16,24 @@ const row: ReviewRow = {
   reference: null,
   transfers: [],
   matches: [],
+  suggestion: null,
 };
 
 describe('review decisions', () => {
   it('accepts into a category with the edited payee', () => {
     const decision = decide(row, { ...draftFor(row), payee: ' Rent ', target: 'category:c1' }, 'e1', 2, 'en-IN');
 
-    expect(decision).toEqual({ kind: 'accept', request: { entryId: 'e1', payee: 'Rent', categoryId: 'c1', split: null } });
+    expect(decision).toEqual({ kind: 'accept', request: { entryId: 'e1', payee: 'Rent', categoryId: 'c1', split: null, tags: [] } });
+  });
+
+  it('starts from what rules or earlier choices suggest', () => {
+    const suggested = { ...row, suggestion: { payee: 'Landlord', categoryId: 'c9', tags: ['home'], rules: ['Rent'], learnedUses: null } };
+
+    expect(draftFor(suggested)).toEqual({ payee: 'Landlord', target: 'category:c9', split: null, tags: ['home'] });
+    expect(decide(suggested, draftFor(suggested), 'e1', 2)).toEqual({
+      kind: 'accept',
+      request: { entryId: 'e1', payee: 'Landlord', categoryId: 'c9', split: null, tags: ['home'] },
+    });
   });
 
   it('turns an account target into a transfer', () => {

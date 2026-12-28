@@ -8,6 +8,7 @@ using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Ledger;
 using Dabu.Core.Money;
+using Dabu.Core.Recurring;
 using Dabu.Core.Statements;
 using Dabu.Core.Users;
 using Dabu.Data;
@@ -93,6 +94,14 @@ for (var month = 1; month <= LedgerCheck.StatementsChecked; month++)
 var ledgerCheck = new LedgerCheck(statements, entries, imports);
 results.Add(await Measure.ReadAsync("Reconcile an account, 12 statements", directory, 150, 30, async () =>
     await ledgerCheck.ReconcileAsync(seed.AccountIds[0], CancellationToken.None)));
+
+var recurring = services.GetRequiredService<IRecurringStore>();
+results.Add(await Measure.ReadAsync("Find recurring payments, 400 days", directory, 1500, 600, async () =>
+{
+    var to = new DateOnly(2026, 12, 31);
+    var charges = await recurring.ChargesAsync(seed.AccountIds, to.AddDays(-400), to, CancellationToken.None);
+    return RecurringDetector.Detect(charges, new HashSet<(Guid, string)>()).Count;
+}));
 
 Console.WriteLine();
 Console.WriteLine($"{"Measurement",-40} {"Cold ms",9} {"Warm ms",9} {"Budget ms",16}  Result");

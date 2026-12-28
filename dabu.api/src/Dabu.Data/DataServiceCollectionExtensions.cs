@@ -4,6 +4,8 @@ using Dabu.Core.Jobs;
 using Dabu.Core.Ledger;
 using Dabu.Core.Mail;
 using Dabu.Core.Money;
+using Dabu.Core.Recurring;
+using Dabu.Core.Rules;
 using Dabu.Core.Security;
 using Dabu.Core.Settings;
 using Dabu.Core.Statements;
@@ -16,6 +18,8 @@ using Dabu.Data.Ledger;
 using Dabu.Data.Mail;
 using Dabu.Data.Migrations;
 using Dabu.Data.Money;
+using Dabu.Data.Recurring;
+using Dabu.Data.Rules;
 using Dabu.Data.Security;
 using Dabu.Data.Settings;
 using Dabu.Data.Statements;
@@ -64,6 +68,8 @@ public static class DataServiceCollectionExtensions
         services.AddSingleton<SecretBox>();
         services.AddSingleton<IMailConnectionStore, SqliteMailConnectionStore>();
         services.AddSingleton<IAlertStore, SqliteAlertStore>();
+        services.AddSingleton<IRuleStore, SqliteRuleStore>();
+        services.AddSingleton<IRecurringStore, SqliteRecurringStore>();
 
         services.AddSingleton<SqliteXmlRepository>();
         services.AddDataProtection().SetApplicationName("dabu");

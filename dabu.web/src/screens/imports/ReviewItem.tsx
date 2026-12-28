@@ -1,4 +1,5 @@
-import type { Account, ReviewRow } from '../../api';
+import { Link } from 'react-router';
+import type { Account, ReviewRow, Suggestion } from '../../api';
 import { useAppData } from '../../AppData';
 import type { CategoryNode } from '../../categoryTree';
 import { formatDate } from '../../dates';
@@ -72,6 +73,10 @@ export function ReviewItem(props: ReviewItemProps) {
         )}
       </div>
       {row.memo && <p className="row-memo">{row.memo}</p>}
+      <p className="faint review-hint">
+        {row.suggestion && describeSuggestion(row.suggestion)}
+        {draft.tags.length > 0 && ` Tags: ${draft.tags.join(', ')}.`} <Link to={`/rules?${ruleQuery(row, draft)}`}>Make a rule</Link>
+      </p>
       {(row.transfers.length > 0 || row.matches.length > 0) && (
         <ul className="review-suggestions">
           {row.transfers.map((candidate) => (
@@ -126,6 +131,22 @@ export function ReviewItem(props: ReviewItemProps) {
       </div>
     </li>
   );
+}
+
+function describeSuggestion(suggestion: Suggestion): string {
+  if (suggestion.rules.length > 0) {
+    return `Filled in by ${suggestion.rules.length === 1 ? 'the rule' : 'the rules'} ${suggestion.rules.join(', ')}.`;
+  }
+  const uses = suggestion.learnedUses ?? 0;
+  return `Filled in from ${uses === 1 ? 'your earlier choice' : `${uses} earlier choices`} for this payee.`;
+}
+
+function ruleQuery(row: ReviewRow, draft: RowDraft): string {
+  const query = new URLSearchParams({ from: row.payee ?? '', payee: draft.payee });
+  if (draft.target.startsWith('category:')) {
+    query.set('category', draft.target.slice('category:'.length));
+  }
+  return query.toString();
 }
 
 type SplitEditorProps = {

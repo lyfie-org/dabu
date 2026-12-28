@@ -120,7 +120,10 @@ public sealed record ReviewRow(
     string? Memo,
     string? Reference,
     IReadOnlyList<TransferCandidate> Transfers,
-    IReadOnlyList<LedgerMatchView> Matches);
+    IReadOnlyList<LedgerMatchView> Matches,
+    Suggestion? Suggestion);
+
+public sealed record Suggestion(string? Payee, Guid? CategoryId, IReadOnlyList<string> Tags, IReadOnlyList<string> Rules, int? LearnedUses);
 
 public sealed record TransferCandidate(Guid RowId, Guid AccountId, DateOnly BookedOn, AmountView Amount, string? Payee)
 {

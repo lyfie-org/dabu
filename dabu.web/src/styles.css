@@ -190,7 +190,7 @@ select {
 .top-bar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .home-link {
@@ -199,6 +199,7 @@ select {
 }
 
 .top-bar-actions .button {
+  padding-inline: 12px;
   text-decoration: none;
 }
 
@@ -391,6 +392,7 @@ h3 {
 .home-accounts a,
 .entry-source a,
 .lead a,
+.settings-section p a,
 p.faint a {
   color: inherit;
 }
@@ -710,7 +712,7 @@ kbd {
 }
 
 .top-search {
-  flex: 1 1 200px;
+  flex: 1 1 160px;
   max-width: 360px;
 }
 
@@ -997,4 +999,81 @@ kbd {
 
 .checked-cell.mismatch {
   color: var(--warn);
+}
+
+.form-heading {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  font-size: 1rem;
+}
+
+.form-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.rule-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list p {
+  margin: 4px 0 0;
+}
+
+.review-hint {
+  margin: 0;
+}
+
+.bill-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bill {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.bill-status {
+  grid-column: 2 / -1;
+  color: var(--muted);
+}
+
+.bill-paid .bill-status {
+  color: var(--positive);
+}
+
+.bill-missed .bill-status,
+.bill-due .bill-status {
+  color: var(--warn);
+}
+
+@media (max-width: 640px) {
+  .bill {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bill-date,
+  .bill-status {
+    grid-column: 1 / -1;
+  }
 }

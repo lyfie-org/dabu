@@ -278,6 +278,101 @@ export type ReviewRow = {
   reference: string | null;
   transfers: { rowId: string; accountId: string; bookedOn: string; amount: Amount; payee: string | null }[];
   matches: { entryId: string; bookedOn: string; payee: string | null }[];
+  suggestion: Suggestion | null;
+};
+
+export type Suggestion = {
+  payee: string | null;
+  categoryId: string | null;
+  tags: string[];
+  rules: string[];
+  learnedUses: number | null;
+};
+
+export type RuleStage = 'Pre' | 'Default' | 'Post';
+
+export type RuleConditions = {
+  payeeContains?: string | null;
+  payeeStartsWith?: string | null;
+  payeeIs?: string | null;
+  payeeMatches?: string | null;
+  accountId?: string | null;
+  direction?: 'Out' | 'In' | null;
+  amountAtLeast?: number | null;
+  amountAtMost?: number | null;
+};
+
+export type RuleActions = {
+  setPayee?: string | null;
+  setCategoryId?: string | null;
+  addTags?: string[] | null;
+};
+
+export type Rule = {
+  id: string;
+  stage: RuleStage;
+  position: number;
+  name: string;
+  when: RuleConditions;
+  then: RuleActions;
+};
+
+export type RuleDraft = Omit<Rule, 'id' | 'position'>;
+
+export type RulePreview = { matching: number; checked: number; examples: string[] };
+
+export type Cadence = 'Weekly' | 'Monthly' | 'Quarterly' | 'Yearly';
+
+export type BillStatus = 'Paid' | 'Due' | 'Missed' | 'Upcoming';
+
+export type Charge = { entryId: string; bookedOn: string; amount: Amount };
+
+export type Bill = {
+  itemId: string;
+  name: string;
+  accountId: string;
+  dueOn: string;
+  status: BillStatus;
+  expected: Amount;
+  paid: Charge | null;
+  priceChanged: boolean;
+  refund: Charge | null;
+};
+
+export type RecurringPayment = {
+  id: string;
+  accountId: string;
+  name: string;
+  payeeKey: string;
+  categoryId: string | null;
+  amount: Amount;
+  cadence: Cadence;
+  firstDue: string;
+  tolerancePercent: number;
+  next: Bill | null;
+  last: Bill | null;
+};
+
+export type RecurringSuggestion = {
+  accountId: string;
+  name: string;
+  payeeKey: string;
+  amount: Amount;
+  cadence: Cadence;
+  nextDue: string;
+  seen: number;
+  tolerancePercent: number;
+};
+
+export type RecurringRequest = {
+  accountId: string;
+  name: string;
+  payeeKey: string | null;
+  categoryId: string | null;
+  amount: string;
+  cadence: Cadence;
+  firstDue: string;
+  tolerancePercent: number | null;
 };
 
 export type ReviewPage = {
@@ -290,6 +385,7 @@ export type AcceptRequest = {
   payee: string | null;
   categoryId: string | null;
   split: { categoryId: string | null; amount: string }[] | null;
+  tags: string[];
 };
 
 export type TransferRequest = {
@@ -604,6 +700,16 @@ export const api = {
   removeMail: () => send<undefined>('DELETE', '/api/v1/mail'),
   placeAlerts: (placement: { formatId: string; hint: string; accountId: string }) =>
     send<MailSettings>('POST', '/api/v1/mail/alerts/place', placement),
+  rules: () => send<Rule[]>('GET', '/api/v1/rules'),
+  saveRule: (id: string, rule: RuleDraft) => send<Rule>('PUT', `/api/v1/rules/${id}`, rule),
+  removeRule: (id: string) => send<undefined>('DELETE', `/api/v1/rules/${id}`),
+  reorderRules: (stage: RuleStage, order: string[]) => send<Rule[]>('PUT', '/api/v1/rules/order', { stage, order }),
+  previewRule: (rule: RuleDraft) => send<RulePreview>('POST', '/api/v1/rules/preview', rule),
+  recurring: () => send<{ items: RecurringPayment[]; suggestions: RecurringSuggestion[] }>('GET', '/api/v1/recurring'),
+  saveRecurring: (id: string, request: RecurringRequest) => send<RecurringPayment>('PUT', `/api/v1/recurring/${id}`, request),
+  removeRecurring: (id: string) => send<undefined>('DELETE', `/api/v1/recurring/${id}`),
+  dismissRecurring: (accountId: string, payeeKey: string) => send<undefined>('POST', '/api/v1/recurring/dismiss', { accountId, payeeKey }),
+  bills: (month: string) => send<Bill[]>('GET', `/api/v1/bills?month=${month}`),
   accountSources: (accountId: string) => send<AccountSources>('GET', `/api/v1/accounts/${accountId}/sources`),
   createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),
   changeEntry: (entry: EntryRequest, revision: number) => sendWithRevision<Entry>('PUT', `/api/v1/entries/${entry.id}`, revision, entry),

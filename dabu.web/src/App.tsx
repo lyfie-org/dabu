@@ -8,9 +8,11 @@ import { AccountsScreen } from './screens/AccountsScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { ImportScreen } from './screens/imports/ImportScreen';
+import { BillsScreen } from './screens/bills/BillsScreen';
 import { ReviewScreen } from './screens/imports/ReviewScreen';
 import { LedgerScreen } from './screens/ledger/LedgerScreen';
 import { RatesScreen } from './screens/RatesScreen';
+import { RulesScreen } from './screens/rules/RulesScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { SignInScreen } from './screens/SignInScreen';
@@ -87,6 +89,8 @@ export function App() {
                 <Route path="/rates" element={<RatesScreen />} />
                 <Route path="/import" element={<ImportScreen />} />
                 <Route path="/review" element={<ReviewScreen />} />
+                <Route path="/rules" element={<RulesScreen />} />
+                <Route path="/bills" element={<BillsScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

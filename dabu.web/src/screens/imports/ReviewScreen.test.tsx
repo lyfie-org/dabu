@@ -21,6 +21,7 @@ const rent = {
   reference: null,
   transfers: [],
   matches: [],
+  suggestion: null,
 };
 const cardPayment = {
   ...rent,

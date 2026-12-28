@@ -55,6 +55,12 @@ dotnet run --project dabu.api/bench/Dabu.Bench -c Release -- /tmp/dabu-bench 100
 - Each alert is kept as an email file and read by its alert format. The first alert for an account the bank shows as, say, ending 1234 asks which Dabu account that is; after that, alerts for it go straight to the review queue as rows of their own.
 - Alerts are trued up by statements. When a statement row matches an alert row for the same account and amount within two days, the statement row takes its place: an alert still waiting for review is set aside, and an alert already accepted keeps its entry, which is linked to the statement row and moved to the statement's date. An alert that arrives after its statement row is set aside at once. Discarding a statement brings its set-aside alerts back. Each statement import records how many of its rows alerts had caught.
 
+## Rules and recurring payments
+
+- Rules fill in the payee, category and tags of rows waiting for review. They run in three stages (first tidying the bank's text, then naming and categorising, then a last word) and in their order within each stage, so a later rule sees and can change what an earlier one set. All conditions of a rule must hold: payee contains, starts with, is or matches a pattern, account, money in or out, amount range. Patterns run without backtracking.
+- When no rule sets a category, Dabu suggests what was chosen the last time for the same payee. The payee is compared by its words with digits, references and channel words such as UPI or NEFT left out, and the suggestion says how many earlier choices agree.
+- Recurring payments are detected from the ledger: three or more charges to the same payee from one account, at a steady weekly, monthly, quarterly or yearly gap and of similar size. Once tracked, each due date is shown as paid, due, missed or coming up; a charge that differs from the expected amount by more than the payment's tolerance is shown as a price change, and money back from the same payee within 60 days is shown as a refund.
+
 ## Exchange rates and net worth
 
 - Rates are stored per day as fixed-point numbers with ten decimal places, marked as fetched or entered by hand. A daily job downloads the latest reference rates (`DABU_RATES_URL`, Frankfurter by default).

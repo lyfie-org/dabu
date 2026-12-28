@@ -6,6 +6,8 @@ using Dabu.Api.Jobs;
 using Dabu.Api.Ledger;
 using Dabu.Api.Mail;
 using Dabu.Api.Rates;
+using Dabu.Api.Recurring;
+using Dabu.Api.Rules;
 using Dabu.Api.Security;
 using Dabu.Api.Settings;
 using Dabu.Api.Statements;
@@ -100,6 +102,8 @@ app.MapReviewEndpoints();
 app.MapSourceEndpoints();
 app.MapStatementEndpoints();
 app.MapMailEndpoints();
+app.MapRuleEndpoints();
+app.MapRecurringEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

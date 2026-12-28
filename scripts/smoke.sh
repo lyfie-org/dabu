@@ -188,6 +188,15 @@ key=$("${compose[@]}" exec -T dabu stat -c '%a %u:%g' /data/keys/secrets.key)
 "${compose[@]}" exec -T dabu sh -c '! grep -q smoke-mail-password /data/dabu.db /data/dabu.db-wal 2>/dev/null' || fail "the mailbox password is stored in the clear"
 pass
 
+step "A rule fills in rows waiting for review"
+code=$(status_of -X PUT -H 'Content-Type: application/json' \
+    -d '{"name":"Smoke grocer","stage":"Default","when":{"payeeContains":"grocer"},"then":{"setPayee":"Corner grocer"}}' \
+    "$base/api/v1/rules/$(cat /proc/sys/kernel/random/uuid)")
+[[ $code == 200 ]] || fail "saving a rule returned $code"
+[[ $(json "$base/api/v1/review") == *'"rules":["Smoke grocer"]'* ]] || fail "the rule did not fill in the waiting row"
+[[ $(json "$base/api/v1/bills") == '[]' ]] || fail "bills did not answer"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass

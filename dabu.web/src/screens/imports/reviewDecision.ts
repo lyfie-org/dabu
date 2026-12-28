@@ -7,10 +7,17 @@ export type RowDraft = {
   payee: string;
   target: string;
   split: SplitPart[] | null;
+  tags: string[];
 };
 
 export function draftFor(row: ReviewRow): RowDraft {
-  return { payee: row.payee ?? '', target: '', split: null };
+  const suggestion = row.suggestion;
+  return {
+    payee: suggestion?.payee ?? row.payee ?? '',
+    target: suggestion?.categoryId ? `category:${suggestion.categoryId}` : '',
+    split: null,
+    tags: suggestion?.tags ?? [],
+  };
 }
 
 export type Decision = { kind: 'accept'; request: AcceptRequest } | { kind: 'transfer'; request: TransferRequest };
@@ -22,7 +29,7 @@ export function decide(row: ReviewRow, draft: RowDraft, entryId: string, exponen
   }
   if (!draft.split) {
     const categoryId = draft.target.startsWith('category:') ? draft.target.slice('category:'.length) : null;
-    return { kind: 'accept', request: { entryId, payee, categoryId, split: null } };
+    return { kind: 'accept', request: { entryId, payee, categoryId, split: null, tags: draft.tags } };
   }
 
   const sign = row.amount.amount.startsWith('-') ? -1n : 1n;
@@ -41,5 +48,5 @@ export function decide(row: ReviewRow, draft: RowDraft, entryId: string, exponen
   if (assigned !== whole) {
     return { error: `The parts add up to ${fromMinor(assigned, exponent)}, not ${fromMinor(whole, exponent)}.` };
   }
-  return { kind: 'accept', request: { entryId, payee, categoryId: null, split } };
+  return { kind: 'accept', request: { entryId, payee, categoryId: null, split, tags: draft.tags } };
 }

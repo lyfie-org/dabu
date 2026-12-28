@@ -3,6 +3,7 @@ using Dabu.Api.Ledger;
 using Dabu.Core.Imports;
 using Dabu.Core.Ledger;
 using Dabu.Core.Money;
+using Dabu.Core.Rules;
 using Dabu.Core.Users;
 
 namespace Dabu.Api.Imports;
@@ -29,11 +30,17 @@ public static class ReviewEndpoints
         IUserStore users,
         IAccountStore accounts,
         IImportStore imports,
+        IRuleStore rules,
         CancellationToken cancellationToken)
     {
         var user = await CurrentUsers.RequireAsync(context, users, cancellationToken);
         var visible = (await accounts.ListVisibleAsync(user.Id, cancellationToken)).Select(account => account.Id).ToList();
         var pending = await imports.PendingAsync(user.HouseholdId, visible, Math.Clamp(limit ?? SetSize, 1, SetSize), cancellationToken);
+        var engine = new RuleEngine(await rules.ListAsync(user.HouseholdId, cancellationToken));
+        var learned = await rules.LearnedAsync(
+            user.HouseholdId,
+            pending.Rows.Select(row => PayeeKey.Of(row.Payee)).OfType<string>().Distinct().ToList(),
+            cancellationToken);
         var batches = new Dictionary<Guid, ImportBatch>();
         var rows = new List<ReviewRow>(pending.Rows.Count);
         foreach (var row in pending.Rows)
@@ -59,10 +66,32 @@ public static class ReviewEndpoints
                 row.Memo,
                 row.Reference,
                 transfers.Select(TransferCandidate.From).ToList(),
-                matches.Select(match => new LedgerMatchView(match.EntryId, match.BookedOn, match.Payee)).ToList()));
+                matches.Select(match => new LedgerMatchView(match.EntryId, match.BookedOn, match.Payee)).ToList(),
+                Suggest(row, engine, learned)));
         }
 
         return Results.Ok(new ReviewPage(pending.Waiting, rows));
+    }
+
+    private static Suggestion? Suggest(ImportRow row, RuleEngine engine, IReadOnlyDictionary<string, LearnedChoice> learned)
+    {
+        var currency = Currencies.Find(row.Currency);
+        var amount = row.MinorUnits!.Value / (decimal)Math.Pow(10, currency.Exponent);
+        var outcome = engine.Apply(new RuleSubject(row.Payee, row.AccountId, amount));
+        var choice = PayeeKey.Of(row.Payee) is { } key ? learned.GetValueOrDefault(key) : null;
+        if (outcome.Applied.Count == 0 && choice is null)
+        {
+            return null;
+        }
+
+        var learnedCategory = outcome.CategoryId is null ? choice?.CategoryId : null;
+        var learnedPayee = outcome.Payee is null ? choice?.Payee : null;
+        return new Suggestion(
+            outcome.Payee ?? learnedPayee,
+            outcome.CategoryId ?? learnedCategory,
+            outcome.Tags,
+            outcome.Applied.Select(rule => rule.Name).ToList(),
+            learnedCategory is not null || learnedPayee is not null ? choice!.Uses : null);
     }
 
     private static async Task<IResult> Accept(
@@ -73,6 +102,7 @@ public static class ReviewEndpoints
         IAccountStore accounts,
         ICategoryStore categories,
         IImportStore imports,
+        IRuleStore rules,
         IEntryStore entries,
         TimeProvider time,
         CancellationToken cancellationToken)
@@ -119,7 +149,14 @@ public static class ReviewEndpoints
         }
 
         var decision = new Decision([row.Id], request.EntryId, row, request.Payee, request.Memo, tags, lines);
-        return await RecordAsync(decision, access, context, imports, entries, time, cancellationToken);
+        var (result, recorded) = await RecordAsync(decision, access, context, imports, entries, time, cancellationToken);
+        if (recorded && PayeeKey.Of(row.Payee) is { } key)
+        {
+            var categoryId = request.Split is { Count: > 0 } ? null : request.CategoryId;
+            await rules.LearnAsync(access.User.HouseholdId, key, MappedStatement.Clean(request.Payee) ?? row.Payee, categoryId, cancellationToken);
+        }
+
+        return result;
     }
 
     private static async Task<IResult> Transfer(
@@ -178,7 +215,7 @@ public static class ReviewEndpoints
         }
 
         var decision = new Decision(rowIds, request.EntryId, row, request.Payee, request.Memo, [], lines);
-        return await RecordAsync(decision, access, context, imports, entries, time, cancellationToken);
+        return (await RecordAsync(decision, access, context, imports, entries, time, cancellationToken)).Result;
     }
 
     private static async Task<IResult> Link(
@@ -243,7 +280,7 @@ public static class ReviewEndpoints
         };
     }
 
-    private static async Task<IResult> RecordAsync(
+    private static async Task<(IResult Result, bool Recorded)> RecordAsync(
         Decision decision,
         LedgerAccess access,
         HttpContext context,
@@ -256,7 +293,7 @@ public static class ReviewEndpoints
         var plan = LedgerRules.Plan(decision.Lines, access.OpenAccounts, access.CategoryIds, () => Guid.CreateVersion7(now));
         if (plan.Error is { } error)
         {
-            return Results.Problem(error, statusCode: StatusCodes.Status400BadRequest);
+            return (Results.Problem(error, statusCode: StatusCodes.Status400BadRequest), false);
         }
 
         var row = decision.Row;
@@ -275,14 +312,14 @@ public static class ReviewEndpoints
         var outcome = await imports.AcceptAsync(decision.RowIds, entry, Actors.From(context), cancellationToken);
         if (outcome is not (ImportWriteOutcome.Done or ImportWriteOutcome.AlreadyDone))
         {
-            return Decided(outcome);
+            return (Decided(outcome), false);
         }
 
         var saved = await entries.FindAsync(access.User.HouseholdId, entry.Id, cancellationToken);
         Revisions.Tag(context.Response, saved!.Revision);
         return outcome == ImportWriteOutcome.Done
-            ? Results.Created($"/api/v1/entries/{entry.Id}", EntryView.From(saved))
-            : Results.Ok(EntryView.From(saved));
+            ? (Results.Created($"/api/v1/entries/{entry.Id}", EntryView.From(saved)), true)
+            : (Results.Ok(EntryView.From(saved)), false);
     }
 
     private static IResult Decided(ImportWriteOutcome outcome) => outcome switch
