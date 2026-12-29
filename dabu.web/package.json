@@ -12,8 +12,10 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" vite.config.ts eslint.config.js"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource/dm-mono": "^5.3.1",
+    "@phosphor-icons/react": "^2.1.10",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

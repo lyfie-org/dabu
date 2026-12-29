@@ -1,8 +1,14 @@
-import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
+import { DotsThreeOutline, IconContext, SignOut } from '@phosphor-icons/react';
 import { useAppData } from '../AppData';
-import { useShortcuts } from '../hooks/useShortcuts';
 import type { Theme } from '../useTheme';
+import { Coin } from './Coin';
+import { accounts, bills, everyday, organising, overview, review, settings, type Destination } from './destinations';
+import { MoreSheet } from './MoreSheet';
+import { NavItem } from './NavItem';
+import { SearchBox } from './SearchBox';
+import { ThemeButton } from './ThemeButton';
 import { Wordmark } from './Wordmark';
 
 type AppShellProps = {
@@ -13,76 +19,94 @@ type AppShellProps = {
   children: ReactNode;
 };
 
+const iconStyle = { size: 20, weight: 'regular' } as const;
+
 export function AppShell({ theme, onToggleTheme, onSignOut, banner, children }: AppShellProps) {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const searchBox = useRef<HTMLInputElement>(null);
-  const { waiting, reloadWaiting } = useAppData();
+  const { user, waiting, reloadWaiting } = useAppData();
   const { key } = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(reloadWaiting, [key, reloadWaiting]);
 
-  useShortcuts({ '/': () => searchBox.current?.focus() });
-
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = String(new FormData(event.currentTarget).get('q')).trim();
-    if (text) {
-      navigate(`/search?q=${encodeURIComponent(text)}`);
-    }
-  }
+  const countFor = (destination: Destination) => (destination === review ? waiting : 0);
 
   return (
-    <>
-      <header className="top-bar">
-        <Link to="/" className="home-link" aria-label="Home">
-          <Wordmark />
-        </Link>
-        <form className="top-search" role="search" onSubmit={search}>
-          <input
-            ref={searchBox}
-            name="q"
-            type="search"
-            aria-label="Search entries"
-            placeholder="Search  /"
-            defaultValue={searchParams.get('q') ?? ''}
-          />
-        </form>
-        <nav className="top-bar-actions">
-          <NavLink to="/accounts" className="button button-quiet">
-            Accounts
-          </NavLink>
-          <NavLink to="/import" className="button button-quiet">
-            Import
-          </NavLink>
-          <NavLink to="/review" className="button button-quiet">
-            Review{waiting > 0 && <span className="count">{waiting}</span>}
-          </NavLink>
-          <NavLink to="/bills" className="button button-quiet">
-            Bills
-          </NavLink>
-          <NavLink to="/rules" className="button button-quiet">
-            Rules
-          </NavLink>
-          <NavLink to="/categories" className="button button-quiet">
-            Categories
-          </NavLink>
-          <NavLink to="/rates" className="button button-quiet">
-            Rates
-          </NavLink>
-          <NavLink to="/settings" className="button button-quiet">
-            Settings
-          </NavLink>
-          <button className="button button-quiet" type="button" onClick={onToggleTheme}>
-            {theme === 'light' ? 'Dark theme' : 'Light theme'}
-          </button>
-          <button className="button button-quiet" type="button" onClick={onSignOut}>
-            Sign out
+    <IconContext.Provider value={iconStyle}>
+      <div className="shell">
+        <aside className="sidebar">
+          <Link to="/" className="home-link" aria-label="Overview">
+            <Wordmark />
+          </Link>
+          <nav className="sidebar-nav" aria-label="Main">
+            <ul className="nav-list">
+              {everyday.map((destination) => (
+                <NavItem key={destination.path} destination={destination} count={countFor(destination)} />
+              ))}
+            </ul>
+            <p className="nav-heading">Organise</p>
+            <ul className="nav-list">
+              {organising.map((destination) => (
+                <NavItem key={destination.path} destination={destination} />
+              ))}
+            </ul>
+          </nav>
+          <div className="sidebar-foot">
+            <ul className="nav-list">
+              <NavItem destination={settings} />
+            </ul>
+            <div className="person">
+              <span className="person-initial" aria-hidden="true">
+                {user.displayName.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="person-name">{user.displayName}</span>
+              <button className="icon-button" type="button" onClick={onSignOut} aria-label="Sign out" title="Sign out">
+                <SignOut />
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div className="workspace">
+          <header className="top-strip">
+            <Link to="/" className="top-strip-home" aria-label="Overview">
+              <Coin size={30} />
+            </Link>
+            <SearchBox />
+            <ThemeButton theme={theme} onToggle={onToggleTheme} />
+          </header>
+          {banner}
+          <main className="page">{children}</main>
+        </div>
+
+        <nav className="tab-bar" aria-label="Quick">
+          {[overview, accounts, review, bills].map((destination) => (
+            <TabItem key={destination.path} destination={destination} count={countFor(destination)} />
+          ))}
+          <button className="tab-item" type="button" onClick={() => setMoreOpen(true)}>
+            <DotsThreeOutline />
+            <span>More</span>
           </button>
         </nav>
-      </header>
-      {banner}
-      <main className="page">{children}</main>
-    </>
+
+        {moreOpen && <MoreSheet name={user.displayName} onSignOut={onSignOut} onClose={() => setMoreOpen(false)} />}
+      </div>
+    </IconContext.Provider>
+  );
+}
+
+function TabItem({ destination, count }: { destination: Destination; count: number }) {
+  const { path, label, icon: Icon } = destination;
+  return (
+    <NavLink to={path} end={path === '/'} className="tab-item">
+      {({ isActive }) => (
+        <>
+          <span className="tab-icon">
+            <Icon weight={isActive ? 'duotone' : 'regular'} />
+            {count > 0 && <span className="count">{count}</span>}
+          </span>
+          <span>{label}</span>
+        </>
+      )}
+    </NavLink>
   );
 }

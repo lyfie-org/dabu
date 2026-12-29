@@ -6,7 +6,7 @@ import { AppShell } from './components/AppShell';
 import { OutboxProvider, SyncBanner } from './Outbox';
 import { AccountsScreen } from './screens/AccountsScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
-import { HomeScreen } from './screens/HomeScreen';
+import { HomeScreen } from './screens/home/HomeScreen';
 import { ImportScreen } from './screens/imports/ImportScreen';
 import { BillsScreen } from './screens/bills/BillsScreen';
 import { ReviewScreen } from './screens/imports/ReviewScreen';
