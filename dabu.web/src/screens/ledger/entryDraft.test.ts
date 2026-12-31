@@ -60,7 +60,7 @@ describe('entry drafts', () => {
     ]);
   });
 
-  it('refuses a split whose lines do not add up', () => {
+  it('refuses a split whose parts do not add up', () => {
     const draft = {
       ...emptyDraft('2026-12-18'),
       total: '1000',
@@ -70,7 +70,7 @@ describe('entry drafts', () => {
       ],
     };
 
-    expect(toRequest(draft, 'split', context)).toEqual({ error: 'The lines add up to 900.00, not 1000.00.' });
+    expect(toRequest(draft, 'split', context)).toEqual({ error: 'The parts add up to 900.00, not 1000.00.' });
   });
 
   it('asks for the arrived amount on a transfer into another currency', () => {
@@ -81,7 +81,7 @@ describe('entry drafts', () => {
       parts: [{ target: accountTarget('dollars'), amount: '', arrivesAs: '' }],
     };
 
-    expect(toRequest(draft, 'fx', context)).toEqual({ error: 'Enter how much arrived in Dollars, in USD.' });
+    expect(toRequest(draft, 'fx', context)).toEqual({ error: 'Enter how much moved in Dollars, in USD.' });
     const built = toRequest({ ...draft, parts: [{ ...draft.parts[0], arrivesAs: '100' }] }, 'fx', context);
     expect('request' in built && built.request.lines).toEqual([
       { accountId: 'savings', amount: '8312.40' },

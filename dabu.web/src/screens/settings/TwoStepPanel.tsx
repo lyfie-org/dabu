@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, type SecurityOverview, type TotpSetup } from '../../api';
 import { Field } from '../../components/Field';
 import { QrCode } from '../../components/QrCode';
+import { failureText } from '../../failure';
 import { PasswordPrompt } from './PasswordPrompt';
 
 type TwoStepPanelProps = {
@@ -48,7 +49,7 @@ export function TwoStepPanel({ overview, onChanged }: TwoStepPanelProps) {
       const { codes } = await api.confirmTotp(String(new FormData(event.currentTarget).get('code')));
       setStep({ kind: 'codes', codes });
     } catch (failure) {
-      setCodeError(failure instanceof Error ? failure.message : String(failure));
+      setCodeError(failureText(failure));
     }
   }
 
@@ -62,6 +63,7 @@ export function TwoStepPanel({ overview, onChanged }: TwoStepPanelProps) {
       const [actionLabel, busyLabel] = actionLabels[step.action];
       return (
         <PasswordPrompt
+          title="Two-step sign-in"
           actionLabel={actionLabel}
           busyLabel={busyLabel}
           onConfirm={(password) => confirmPassword(step.action, password)}
@@ -71,7 +73,7 @@ export function TwoStepPanel({ overview, onChanged }: TwoStepPanelProps) {
     }
     case 'scan':
       return (
-        <form className="form inline-form" onSubmit={confirmCode}>
+        <form className="form panel-form" onSubmit={confirmCode}>
           <p>Scan this with your authenticator app, then enter the code it shows.</p>
           <QrCode text={step.setup.uri} size={176} label="Code to scan with your authenticator app" />
           <p className="secret">
@@ -95,8 +97,8 @@ export function TwoStepPanel({ overview, onChanged }: TwoStepPanelProps) {
       );
     case 'codes':
       return (
-        <div className="recovery-codes">
-          <p>Keep these recovery codes somewhere safe. Each one signs you in once if you lose your phone.</p>
+        <div className="panel-form recovery-codes">
+          <p>Save these codes somewhere safe. If you lose your phone, each one signs you in once.</p>
           <ul>
             {step.codes.map((code) => (
               <li key={code}>
@@ -110,26 +112,34 @@ export function TwoStepPanel({ overview, onChanged }: TwoStepPanelProps) {
         </div>
       );
     case 'idle':
-      return overview.totpEnabled ? (
-        <div className="panel-row">
-          <p>
-            On. {overview.recoveryCodesLeft} {overview.recoveryCodesLeft === 1 ? 'recovery code' : 'recovery codes'} left.
-          </p>
-          <div className="form-actions">
-            <button className="button button-quiet" type="button" onClick={() => setStep({ kind: 'confirmPassword', action: 'newCodes' })}>
-              New recovery codes
+      return (
+        <div className="row row-wrap">
+          <span className="row-text">
+            Two-step sign-in
+            <small>
+              {overview.totpEnabled
+                ? `On. ${overview.recoveryCodesLeft} ${overview.recoveryCodesLeft === 1 ? 'recovery code' : 'recovery codes'} left.`
+                : 'Ask for a code from your phone too'}
+            </small>
+          </span>
+          {overview.totpEnabled ? (
+            <span className="row-actions">
+              <button
+                className="button button-quiet"
+                type="button"
+                onClick={() => setStep({ kind: 'confirmPassword', action: 'newCodes' })}
+              >
+                New codes
+              </button>
+              <button className="button button-quiet" type="button" onClick={() => setStep({ kind: 'confirmPassword', action: 'disable' })}>
+                Turn off
+              </button>
+            </span>
+          ) : (
+            <button className="button button-quiet" type="button" onClick={() => setStep({ kind: 'confirmPassword', action: 'enable' })}>
+              Turn on
             </button>
-            <button className="button button-quiet" type="button" onClick={() => setStep({ kind: 'confirmPassword', action: 'disable' })}>
-              Turn off
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="panel-row">
-          <p>Off. Turn it on to ask for a code from your phone after your password.</p>
-          <button className="button button-quiet" type="button" onClick={() => setStep({ kind: 'confirmPassword', action: 'enable' })}>
-            Turn on
-          </button>
+          )}
         </div>
       );
   }

@@ -78,7 +78,7 @@ describe('App', () => {
 
     renderApp();
 
-    expect(await screen.findByRole('heading', { name: 'Set up dabu' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Hello. This is dabu.' })).toBeDefined();
   });
 
   it('creates the first account and lands on home', async () => {
@@ -93,9 +93,9 @@ describe('App', () => {
     await user.type(await screen.findByLabelText('Your name'), 'Asha');
     await user.type(screen.getByLabelText('Username'), 'asha');
     await user.type(screen.getByLabelText('Password'), 'correct horse battery');
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await user.click(screen.getByRole('button', { name: 'Get started' }));
 
-    expect(await screen.findByRole('heading', { name: 'Hello, Asha' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeDefined();
     expect(requests.find((request) => request.route === 'POST /api/v1/setup')).toEqual({
       route: 'POST /api/v1/setup',
       body: { displayName: 'Asha', userName: 'asha', password: 'correct horse battery' },
@@ -111,7 +111,7 @@ describe('App', () => {
 
     renderApp();
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeDefined();
   });
 
   it('shows the server message when sign in fails', async () => {
@@ -144,7 +144,7 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Light theme' })).toBeDefined();
   });
 
-  it('saves personal preferences', async () => {
+  it('saves each preference as it is chosen', async () => {
     const requests = fakeServer({
       ...signedIn,
       'GET /api/v1/settings': () => ({ status: 200, json: defaults }),
@@ -154,16 +154,16 @@ describe('App', () => {
     const user = userEvent.setup();
     renderApp('/settings');
 
-    await user.selectOptions(await screen.findByLabelText('Main currency'), 'INR');
-    await user.selectOptions(screen.getByLabelText('Language and number style'), 'en-IN');
-    await user.selectOptions(screen.getByLabelText('Financial year starts in'), 'April');
-    await user.click(screen.getByRole('button', { name: 'Save preferences' }));
+    await user.click(await screen.findByLabelText('Main currency'));
+    await user.click(screen.getByRole('option', { name: /INR/ }));
+    await user.click(screen.getByLabelText('Number style'));
+    await user.click(screen.getByRole('option', { name: 'English (India)' }));
+    await user.click(screen.getByLabelText('Financial year starts in'));
+    await user.click(screen.getByRole('option', { name: 'April' }));
 
-    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Saved.');
-    expect(requests.find((request) => request.route === 'PUT /api/v1/settings')).toEqual({
-      route: 'PUT /api/v1/settings',
-      body: { ...defaults, locale: 'en-IN', baseCurrency: 'INR', financialYearStartMonth: 4 },
-    });
+    const saved = requests.filter((request) => request.route === 'PUT /api/v1/settings');
+    expect(saved).toHaveLength(3);
+    expect(saved[2].body).toEqual({ ...defaults, locale: 'en-IN', baseCurrency: 'INR', financialYearStartMonth: 4 });
   });
 
   it('places alerts from email in the account they belong to', async () => {
@@ -198,7 +198,7 @@ describe('App', () => {
     const user = userEvent.setup();
     renderApp('/settings');
 
-    expect(await screen.findByText(/Reading asha@example.com on imap.example.com/)).toBeDefined();
+    expect(await screen.findByText('asha@example.com')).toBeDefined();
     const placement = screen.getByRole('form', { name: 'Account for HDFC Bank ending 1234' });
     await user.click(within(placement).getByRole('button', { name: 'Use this account' }));
 
@@ -250,7 +250,7 @@ describe('App', () => {
     await user.type(await screen.findByLabelText('Code'), '123456');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByRole('heading', { name: 'Hello, Asha' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeDefined();
     expect(requests.find((request) => request.route === 'POST /api/v1/session/second-factor')).toEqual({
       route: 'POST /api/v1/session/second-factor',
       body: { code: '123456' },

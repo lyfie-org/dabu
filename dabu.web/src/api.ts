@@ -375,6 +375,74 @@ export type RecurringRequest = {
   tolerancePercent: number | null;
 };
 
+export type Budget = {
+  id: string;
+  categoryId: string;
+  monthlyLimit: Amount;
+  rollover: boolean;
+  limit: Amount;
+  carried: Amount;
+  available: Amount;
+  spent: Amount;
+  left: Amount;
+};
+
+export type BudgetPage = {
+  month: string;
+  from: string;
+  to: string;
+  available: Amount;
+  spent: Amount;
+  left: Amount;
+  budgets: Budget[];
+  missingRates: string[];
+};
+
+export type AmountChange = {
+  before: Amount;
+  now: Amount;
+};
+
+export type Changes = {
+  from: string;
+  to: string;
+  beforeFrom: string;
+  beforeTo: string;
+  moneyIn: AmountChange;
+  moneyOut: AmountChange;
+  categories: { categoryId: string; spent: AmountChange }[];
+  missingRates: string[];
+};
+
+export type ForecastPoint = {
+  on: string;
+  low: Amount;
+  expected: Amount;
+  high: Amount;
+};
+
+export type ExpectedPayment = {
+  itemId: string;
+  name: string;
+  accountId: string;
+  dueOn: string;
+  amount: Amount;
+  low: Amount;
+  high: Amount;
+};
+
+export type Forecast = {
+  start: Amount;
+  points: ForecastPoint[];
+  lowest: ForecastPoint;
+  payments: ExpectedPayment[];
+  everyday: { low: Amount; typical: Amount; high: Amount; months: number } | null;
+  ownTransfers: string[];
+  missingRates: string[];
+};
+
+export type HomeCard = 'NetWorth' | 'Attention' | 'Changes' | 'Budgets' | 'Bills' | 'Cash' | 'Accounts';
+
 export type ReviewPage = {
   waiting: number;
   rows: ReviewRow[];
@@ -710,6 +778,14 @@ export const api = {
   removeRecurring: (id: string) => send<undefined>('DELETE', `/api/v1/recurring/${id}`),
   dismissRecurring: (accountId: string, payeeKey: string) => send<undefined>('POST', '/api/v1/recurring/dismiss', { accountId, payeeKey }),
   bills: (month: string) => send<Bill[]>('GET', `/api/v1/bills?month=${month}`),
+  budgets: (month: string | null, year = false) => send<BudgetPage>('GET', `/api/v1/budgets?year=${year}${month ? `&month=${month}` : ''}`),
+  saveBudget: (id: string, budget: { categoryId: string; limit: string; rollover: boolean }) =>
+    send<undefined>('PUT', `/api/v1/budgets/${id}`, budget),
+  removeBudget: (id: string) => send<undefined>('DELETE', `/api/v1/budgets/${id}`),
+  changes: () => send<Changes>('GET', '/api/v1/changes'),
+  forecast: (days: number) => send<Forecast>('GET', `/api/v1/forecast?days=${days}`),
+  home: () => send<{ cards: HomeCard[] }>('GET', '/api/v1/home'),
+  saveHome: (cards: HomeCard[]) => send<{ cards: HomeCard[] }>('PUT', '/api/v1/home', { cards }),
   accountSources: (accountId: string) => send<AccountSources>('GET', `/api/v1/accounts/${accountId}/sources`),
   createEntry: (entry: EntryRequest) => send<Entry>('POST', '/api/v1/entries', entry),
   changeEntry: (entry: EntryRequest, revision: number) => sendWithRevision<Entry>('PUT', `/api/v1/entries/${entry.id}`, revision, entry),

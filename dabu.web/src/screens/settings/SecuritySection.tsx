@@ -14,25 +14,18 @@ export function SecuritySection() {
   useEffect(load, [load]);
 
   return (
-    <section className="settings-section" aria-labelledby="security-heading">
-      <h2 id="security-heading">Sign-in and security</h2>
+    <section className="section" aria-labelledby="security-heading">
+      <h2 id="security-heading" className="section-title">
+        Sign-in and security
+      </h2>
       {overview && (
-        <>
-          <div className="security-panel">
-            <h3>Two-step sign-in</h3>
-            <TwoStepPanel overview={overview} onChanged={load} />
-          </div>
-          <div className="security-panel">
-            <h3>Passkeys</h3>
-            <PasskeyPanel overview={overview} onChanged={load} />
-          </div>
+        <div className="rows group">
+          <TwoStepPanel overview={overview} onChanged={load} />
+          <PasskeyPanel overview={overview} onChanged={load} />
           {overview.externalLogin && (
-            <div className="security-panel">
-              <h3>Single sign-on</h3>
-              <ExternalLoginPanel name={overview.externalLogin.name} linked={overview.externalLogin.linked} onChanged={load} />
-            </div>
+            <ExternalLoginPanel name={overview.externalLogin.name} linked={overview.externalLogin.linked} onChanged={load} />
           )}
-        </>
+        </div>
       )}
     </section>
   );

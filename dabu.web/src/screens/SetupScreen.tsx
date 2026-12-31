@@ -18,10 +18,10 @@ export function SetupScreen({ onSignedIn }: SetupScreenProps) {
 
   return (
     <GateForm
-      title="Set up dabu"
-      intro="Create the first account. It looks after this server and everyone you add later."
-      submitLabel="Create account"
-      busyLabel="Creating account"
+      title="Hello. This is dabu."
+      intro="Your money, in one place, on your own server."
+      submitLabel="Get started"
+      busyLabel="Setting up"
       onSubmit={createAccount}
     >
       <Field label="Your name" name="displayName" autoComplete="name" required maxLength={64} />
@@ -31,7 +31,7 @@ export function SetupScreen({ onSignedIn }: SetupScreenProps) {
         autoComplete="username"
         required
         pattern="[A-Za-z0-9._\-]{3,32}"
-        hint="3 to 32 letters, digits, dots, dashes or underscores."
+        title="3 to 32 letters, digits, dots, dashes or underscores"
       />
       <Field
         label="Password"

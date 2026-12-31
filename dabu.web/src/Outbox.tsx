@@ -88,8 +88,8 @@ export function SyncBanner() {
 
   return (
     <div className="sync-banner" role="status">
-      {!online && <p>You are offline. Changes stay on this device until the connection is back.</p>}
-      {waiting > 0 && <p>{waiting === 1 ? '1 change is waiting to sync.' : `${waiting} changes are waiting to sync.`}</p>}
+      {!online && <p>You&rsquo;re offline. Keep going, Dabu will sync later.</p>}
+      {waiting > 0 && <p>{waiting === 1 ? '1 change to sync' : `${waiting} changes to sync`}</p>}
       {failed.map((item) => (
         <p key={item.key} className="sync-failed">
           {item.error}

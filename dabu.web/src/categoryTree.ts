@@ -1,4 +1,5 @@
 import type { Category } from './api';
+import type { Option } from './components/options';
 
 export type CategoryNode = Category & {
   depth: number;
@@ -24,4 +25,12 @@ export function categoryTree(categories: Category[]): CategoryNode[] {
   };
   visit(null, 0, '');
   return ordered;
+}
+
+export function categoryOptions(tree: CategoryNode[]): Option[] {
+  return tree.map(({ id, name, path, depth }) => ({ value: id, label: name, path, depth }));
+}
+
+export function categoryName(categories: Category[], id: string): string {
+  return categories.find((category) => category.id === id)?.name ?? '';
 }

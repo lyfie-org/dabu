@@ -1,5 +1,8 @@
 using Dabu.Api.Accounts;
+using Dabu.Api.Budgets;
+using Dabu.Api.Forecasting;
 using Dabu.Api.Health;
+using Dabu.Api.Home;
 using Dabu.Api.Hosting;
 using Dabu.Api.Imports;
 using Dabu.Api.Jobs;
@@ -104,6 +107,9 @@ app.MapStatementEndpoints();
 app.MapMailEndpoints();
 app.MapRuleEndpoints();
 app.MapRecurringEndpoints();
+app.MapBudgetEndpoints();
+app.MapForecastEndpoints();
+app.MapHomeEndpoints();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

@@ -1,9 +1,9 @@
-import type { Option } from '../../components/SelectField';
+import type { Option } from '../../components/options';
 
 const followDefault = '';
 
 export const localeOptions: Option[] = [
-  { value: followDefault, label: 'Same as this browser' },
+  { value: followDefault, label: 'Automatic' },
   { value: 'en-IN', label: 'English (India)' },
   { value: 'hi-IN', label: 'Hindi (India)' },
   { value: 'en-US', label: 'English (United States)' },
@@ -18,20 +18,15 @@ export const localeOptions: Option[] = [
   { value: 'ja-JP', label: 'Japanese (Japan)' },
 ];
 
-export const currencyOptions: Option[] = [
-  { value: followDefault, label: 'Not chosen yet' },
-  ...['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'CHF', 'JPY'].map((code) => ({ value: code, label: code })),
-];
-
 export const dateFormatOptions: Option[] = [
-  { value: followDefault, label: 'Same as the language' },
+  { value: followDefault, label: 'Automatic' },
   { value: 'iso', label: '2026-12-31' },
   { value: 'dmy', label: '31/12/2026' },
   { value: 'mdy', label: '12/31/2026' },
 ];
 
 export const weekStartOptions: Option[] = [
-  { value: followDefault, label: 'Same as the language' },
+  { value: followDefault, label: 'Automatic' },
   { value: '1', label: 'Monday' },
   { value: '0', label: 'Sunday' },
   { value: '6', label: 'Saturday' },

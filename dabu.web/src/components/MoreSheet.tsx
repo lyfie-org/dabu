@@ -1,7 +1,8 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
-import { SignOut, X } from '@phosphor-icons/react';
-import { importing, organising, settings } from './destinations';
+import { SignOut } from '@phosphor-icons/react';
+import { useAppData } from '../AppData';
+import { budgets, forecast, importing, organising, settings } from './destinations';
 import { NavItem } from './NavItem';
+import { Sheet } from './Sheet';
 
 type MoreSheetProps = {
   name: string;
@@ -10,35 +11,23 @@ type MoreSheetProps = {
 };
 
 export function MoreSheet({ name, onSignOut, onClose }: MoreSheetProps) {
-  const sheet = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => sheet.current?.showModal(), []);
-
-  function closeOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
-  }
+  const { accounts } = useAppData();
 
   return (
-    <dialog ref={sheet} className="more-sheet" aria-label="More" onClose={onClose} onClick={closeOnBackdrop}>
-      <div className="more-sheet-head">
-        <span className="person-name">{name}</span>
-        <button className="icon-button" type="button" onClick={onClose} aria-label="Close" title="Close">
-          <X />
-        </button>
-      </div>
-      <ul className="nav-list">
-        {[importing, ...organising, settings].map((destination) => (
-          <NavItem key={destination.path} destination={destination} onFollow={onClose} />
-        ))}
-        <li>
-          <button className="nav-item" type="button" onClick={onSignOut}>
-            <SignOut />
-            <span>Sign out</span>
-          </button>
-        </li>
-      </ul>
-    </dialog>
+    <Sheet title={name} onClosed={onClose} closeOnBackdrop>
+      {(close) => (
+        <ul className="nav-list">
+          {[budgets, forecast, importing, ...organising(accounts.map((account) => account.currency)), settings].map((destination) => (
+            <NavItem key={destination.path} destination={destination} onFollow={close} />
+          ))}
+          <li>
+            <button className="nav-item" type="button" onClick={onSignOut}>
+              <SignOut />
+              <span>Sign out</span>
+            </button>
+          </li>
+        </ul>
+      )}
+    </Sheet>
   );
 }

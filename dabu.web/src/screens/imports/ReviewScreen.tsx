@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { CheckCircle } from '@phosphor-icons/react';
 import { api, type ReviewPage, type ReviewRow } from '../../api';
 import { useAppData } from '../../AppData';
 import { categoryTree } from '../../categoryTree';
+import { Title } from '../../components/Title';
 import { useShortcuts } from '../../hooks/useShortcuts';
+import { failureText } from '../../failure';
 import { uuidv7 } from '../../ids';
 import { ReviewItem } from './ReviewItem';
 import { decide, draftFor, type RowDraft } from './reviewDecision';
@@ -51,7 +54,7 @@ export function ReviewScreen() {
     try {
       await action();
     } catch (failure) {
-      setErrors((current) => ({ ...current, [row.id]: failure instanceof Error ? failure.message : String(failure) }));
+      setErrors((current) => ({ ...current, [row.id]: failureText(failure) }));
     }
   }
 
@@ -65,12 +68,12 @@ export function ReviewScreen() {
     attempt(row, async () => {
       if (decision.kind === 'transfer') {
         await api.transferRow(row.id, decision.request);
-        record([row.id], `Transfer with ${accounts.get(decision.request.accountId ?? '')?.name ?? 'another account'}`);
+        record([row.id], `Moved to or from ${accounts.get(decision.request.accountId ?? '')?.name ?? 'another account'}`);
         return;
       }
       await api.acceptRow(row.id, decision.request);
       const category = categories.find((candidate) => candidate.id === decision.request.categoryId);
-      record([row.id], decision.request.split ? 'Accepted, split' : `Accepted as ${category?.name ?? 'uncategorized'}`);
+      record([row.id], decision.request.split ? 'Split' : (category?.name ?? 'No category'));
     });
   }
 
@@ -80,8 +83,8 @@ export function ReviewScreen() {
       await api.transferRow(row.id, { entryId: uuidv7(), payee: drafts[row.id].payee.trim() || null, otherRowId });
       record(
         [row.id, otherRowId],
-        `Transfer with ${accounts.get(other?.accountId ?? '')?.name ?? 'another account'}`,
-        `Transfer with ${accounts.get(row.accountId)?.name ?? 'another account'}`,
+        `Moved to or from ${accounts.get(other?.accountId ?? '')?.name ?? 'another account'}`,
+        `Moved to or from ${accounts.get(row.accountId)?.name ?? 'another account'}`,
       );
     });
   }
@@ -89,7 +92,7 @@ export function ReviewScreen() {
   function link(row: ReviewRow, entryId: string) {
     attempt(row, async () => {
       await api.linkRow(row.id, entryId);
-      record([row.id], 'Matched to an entry already in the ledger');
+      record([row.id], 'Matched');
     });
   }
 
@@ -124,29 +127,39 @@ export function ReviewScreen() {
 
   if (page.waiting === 0) {
     return (
-      <>
-        <h1>Review</h1>
-        <p className="lead">
-          Nothing is waiting. <Link to="/import">Import a statement</Link> to bring in new rows.
-        </p>
-      </>
+      <div className="celebration">
+        <CheckCircle size={64} weight="duotone" aria-hidden="true" />
+        <h1>All caught up</h1>
+        <p className="lead">New transactions from your statements will wait for you here.</p>
+        <Link className="button button-primary" to="/import">
+          Import a statement
+        </Link>
+      </div>
     );
   }
 
   const waitingAfterThisSet = page.waiting - rows.length;
+  const done = rows.length - open.length;
 
   return (
     <>
-      <div className="panel-row">
-        <h1>Review</h1>
-        <p className="review-progress" role="status">
-          {open.length === 0 ? 'This set is done.' : `${open.length} of ${rows.length} left in this set.`}
-          {waitingAfterThisSet > 0 && ` ${waitingAfterThisSet} more waiting.`}
+      <div>
+        <Title
+          level={1}
+          help={
+            <>
+              Check the category, then accept. Dabu remembers your choices, so there is less to do each time. Skipped ones are left out of
+              your account.
+            </>
+          }
+        >
+          Review
+        </Title>
+        <p className="lead" role="status">
+          {open.length} left{waitingAfterThisSet > 0 && `, then ${waitingAfterThisSet} more`}
         </p>
       </div>
-      <p className="lead faint">
-        <kbd>j</kbd> <kbd>k</kbd> move, <kbd>a</kbd> accept, <kbd>s</kbd> skip.
-      </p>
+      <progress className="review-progress" value={done} max={rows.length} aria-label="Reviewed" />
       <ol className="review-list">
         {rows.map((row) => (
           <ReviewItem
@@ -168,14 +181,22 @@ export function ReviewScreen() {
           />
         ))}
       </ol>
+      {open.length > 0 && (
+        <p className="pointer-only faint shortcut-line">
+          <kbd>a</kbd> accept <kbd>s</kbd> skip <kbd>j</kbd> <kbd>k</kbd> move
+        </p>
+      )}
       {open.length === 0 && (
         <div className="form-actions">
           {waitingAfterThisSet > 0 ? (
             <button className="button button-primary" type="button" onClick={load}>
-              Next set
+              Keep going
             </button>
           ) : (
-            <p className="lead">All caught up.</p>
+            <p className="all-clear">
+              <CheckCircle size={22} weight="duotone" />
+              All caught up
+            </p>
           )}
         </div>
       )}

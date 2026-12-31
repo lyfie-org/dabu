@@ -1,4 +1,5 @@
 import type { StatementFormat } from '../../api';
+import { Disclosure } from '../../components/Disclosure';
 
 const standardNames: Record<Exclude<StatementFormat['file'], 'table' | 'pdf' | 'alert'>, string> = {
   ofx: 'OFX and QFX',
@@ -13,20 +14,15 @@ export function KnownFormats({ formats }: { formats: StatementFormat[] }) {
     format.file === 'table' || format.file === 'pdf' || format.file === 'alert' ? [] : [standardNames[format.file]],
   );
   return (
-    <details className="known-formats">
-      <summary>Layouts Dabu recognises</summary>
-      <p className="faint">
-        Files in {standards.join(', ')} are read as they are. These bank exports are recognised by their columns; any other PDF, CSV or
-        Excel file works too once you say what each column holds.
+    <Disclosure summary="Which banks work?">
+      <p>
+        These are recognised right away, along with {standards.join(', ')}. For any other bank, you tell Dabu once what each column means.
       </p>
-      <ul>
+      <ul className="format-list">
         {layouts.map((format) => (
-          <li key={format.id}>
-            {format.name}
-            {format.country && <span className="faint"> · {format.country}</span>}
-          </li>
+          <li key={format.id}>{format.name}</li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }

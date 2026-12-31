@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { UploadSimple } from '@phosphor-icons/react';
 import { api, type Account, type AccountSources } from '../../api';
 import { useAppData } from '../../AppData';
 import { formatDate, localDate } from '../../dates';
@@ -20,58 +21,45 @@ export function AccountSourcesPanel({ account }: { account: Account }) {
   }, [account]);
 
   if (!sources) {
-    return failed ? <p className="faint">Could not load where this balance comes from.</p> : null;
+    return failed ? <p className="faint">Your imported files couldn&rsquo;t be loaded.</p> : null;
   }
 
   return (
-    <section className="settings-section" aria-labelledby="account-sources-heading">
-      <div className="panel-row">
-        <h2 id="account-sources-heading">Where the balance comes from</h2>
+    <section className="section" aria-labelledby="account-sources-heading">
+      <div className="section-head">
+        <h2 id="account-sources-heading" className="section-title">
+          Imported files
+        </h2>
         {!account.closed && (
-          <Link className="button button-quiet" to={`/import?account=${account.id}`}>
-            Import a statement
+          <Link className="text-button" to={`/import?account=${account.id}`}>
+            <UploadSimple size={16} />
+            Import
           </Link>
         )}
       </div>
-      <p>
-        {sources.imported} {sources.imported === 1 ? 'entry' : 'entries'} from statements and email alerts, {sources.byHand} entered by
-        hand.
-        {sources.alerts > 0 && ` ${sources.alerts} ${sources.alerts === 1 ? 'alert has' : 'alerts have'} been read from email.`}
-      </p>
       {sources.batches.length > 0 && (
-        <div className="table-scroll">
-          <table className="ledger-table">
-            <thead>
-              <tr>
-                <th scope="col">File</th>
-                <th scope="col">Imported</th>
-                <th scope="col" className="numeric">
-                  New
-                </th>
-                <th scope="col" className="numeric">
-                  Already there
-                </th>
-                <th scope="col" className="numeric">
-                  Waiting
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sources.batches.map((batch) => (
-                <tr key={batch.id}>
-                  <td>
-                    <a href={`/api/v1/files/${batch.sha256}`}>{batch.fileName}</a>
-                  </td>
-                  <td>{formatDate(localDate(batch.createdAt), settings.dateFormat, locale)}</td>
-                  <td className="numeric">{batch.added}</td>
-                  <td className="numeric">{batch.duplicates}</td>
-                  <td className="numeric">{batch.pending > 0 ? <Link to="/review">{batch.pending}</Link> : 0}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="rows group">
+          {sources.batches.map((batch) => (
+            <li key={batch.id} className="row">
+              <span className="row-text">
+                <a href={`/api/v1/files/${batch.sha256}`}>{batch.fileName}</a>
+                <small>{formatDate(localDate(batch.createdAt), settings.dateFormat, locale)}</small>
+              </span>
+              <span className="row-value">
+                {batch.added} new
+                {batch.pending > 0 && (
+                  <small>
+                    <Link to="/review">{batch.pending} to review</Link>
+                  </small>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
+      <p className="faint">
+        {sources.imported} imported, {sources.byHand} added by hand
+      </p>
     </section>
   );
 }

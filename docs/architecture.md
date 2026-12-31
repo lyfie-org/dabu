@@ -29,7 +29,7 @@ Dabu is one container: an ASP.NET Core API that also serves the React web app, w
 - A transfer posts between accounts. When the accounts hold different currencies, both settled amounts are kept as the bank reported them, and hidden exchange postings balance each currency. No exchange rate is invented.
 - An account's opening balance is an entry against a hidden opening posting.
 - Entry ids come from the client, so sending the same new entry twice stores it once. Changes and deletions must name the revision they started from (`If-Match`), and the previous version is kept in a revision history.
-- Running totals per account, category, currency and month are updated in the same transaction as every posting, so balances and period totals never add up raw postings. A rebuild from the postings must match them exactly; a test checks that after hundreds of random changes.
+- Running totals per account, category, currency and month are updated in the same transaction as every posting, so balances and calendar-month totals never add up raw postings. A rebuild from the postings must match them exactly; a test checks that after hundreds of random changes.
 - People see the accounts they own and the ones shared with them. An entry is visible only to someone who can see every account in it. Categories belong to the household.
 
 `dabu.api/bench/Dabu.Bench` loads a scratch database with synthetic entries and times the ledger queries through the real data layer against the performance budgets:
@@ -60,6 +60,14 @@ dotnet run --project dabu.api/bench/Dabu.Bench -c Release -- /tmp/dabu-bench 100
 - Rules fill in the payee, category and tags of rows waiting for review. They run in three stages (first tidying the bank's text, then naming and categorising, then a last word) and in their order within each stage, so a later rule sees and can change what an earlier one set. All conditions of a rule must hold: payee contains, starts with, is or matches a pattern, account, money in or out, amount range. Patterns run without backtracking.
 - When no rule sets a category, Dabu suggests what was chosen the last time for the same payee. The payee is compared by its words with digits, references and channel words such as UPI or NEFT left out, and the suggestion says how many earlier choices agree.
 - Recurring payments are detected from the ledger: three or more charges to the same payee from one account, at a steady weekly, monthly, quarterly or yearly gap and of similar size. Once tracked, each due date is shown as paid, due, missed or coming up; a charge that differs from the expected amount by more than the payment's tolerance is shown as a price change, and money back from the same payee within 60 days is shown as a refund.
+
+## Budgets and forecast
+
+- A budget is a monthly limit on one category and everything beneath it, and belongs to the person who set it. It counts only transactions that person can see, so another person's private spending never shows up in a total.
+- A month starts on the day chosen in settings, and a year is the twelve such months from the financial year's first. Because a month can start on any day, budget totals are added up by the database from an index that already holds the category, day, currency and amount, instead of the calendar-month running totals.
+- A new limit applies from the current month on; earlier months keep theirs. With rollover, what is left or overspent each month since rollover was switched on moves into the next. When a category and its parent both have budgets, the overall figure counts the parent only.
+- Spending in another currency is converted at the rate on the last day of its month. Without a rate it is left out and named.
+- The forecast covers up to 90 days. It starts from bank, cash and card balances, adds each tracked payment on its due date, give or take that payment's tolerance, and takes away everyday spending: what was spent in each of the last three 30-day stretches apart from tracked payments, with the lowest and highest stretch as the range. Payments between a person's own bank, cash and card accounts are left out. The screen lists these assumptions.
 
 ## Exchange rates and net worth
 

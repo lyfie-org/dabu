@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { api, type Account } from '../../api';
 import { useAppData } from '../../AppData';
+import { Field } from '../../components/Field';
+import { Title } from '../../components/Title';
+import { failureText } from '../../failure';
 
 export function AccountDetails({ account }: { account: Account }) {
   const { household, reloadAccounts } = useAppData();
@@ -14,7 +17,7 @@ export function AccountDetails({ account }: { account: Account }) {
       setMessage(done);
       await reloadAccounts();
     } catch (failure) {
-      setMessage(failure instanceof Error ? failure.message : String(failure));
+      setMessage(failureText(failure));
     }
   }
 
@@ -24,38 +27,35 @@ export function AccountDetails({ account }: { account: Account }) {
   }
 
   if (!account.mine) {
-    return (
-      <section className="settings-section account-details">
-        <h2>About this account</h2>
-        <p className="lead">Someone else in your household shared this account with you.</p>
-      </section>
-    );
+    return <p className="lead">Someone in your household shares this account with you.</p>;
   }
 
   return (
-    <section className="settings-section account-details" aria-labelledby="account-details-heading">
-      <h2 id="account-details-heading">About this account</h2>
-      <form className="panel-row" onSubmit={rename}>
-        <label className="entry-field">
-          <span>Name</span>
-          <input value={name} maxLength={64} required onChange={(event) => setName(event.target.value)} />
-        </label>
-        <button className="button button-quiet" type="submit">
+    <>
+      <form className="card inline-fields" onSubmit={rename}>
+        <Field label="Name" value={name} maxLength={64} required onChange={(event) => setName(event.target.value)} />
+        <button className="button button-quiet" type="submit" disabled={name === account.name}>
           Rename
         </button>
       </form>
       {others.length > 0 && (
-        <div className="panel-row">
-          <p>Share with someone in your household. They see and add entries; only you can rename, close or share it.</p>
-          <div className="form-actions">
+        <section className="section" aria-labelledby="sharing-heading">
+          <Title
+            id="sharing-heading"
+            help={<>People you share with can see and add transactions. Only you can rename, close or share the account.</>}
+          >
+            Sharing
+          </Title>
+          <ul className="rows group">
             {others.map((person) => (
-              <span key={person.id} className="form-actions">
+              <li key={person.id} className="row">
+                <span className="row-text">{person.displayName}</span>
                 <button
                   className="button button-quiet"
                   type="button"
                   onClick={() => run(() => api.shareAccount(account.id, person.id), `Shared with ${person.displayName}.`)}
                 >
-                  Share with {person.displayName}
+                  Share
                 </button>
                 <button
                   className="button button-quiet"
@@ -64,26 +64,33 @@ export function AccountDetails({ account }: { account: Account }) {
                 >
                   Stop sharing
                 </button>
-              </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
-      <div className="panel-row">
-        <p>
-          {account.closed
-            ? 'Closed accounts keep their history but take no new entries.'
-            : 'Close an account you no longer use. Its history stays.'}
-        </p>
-        <button
-          className="button button-quiet"
-          type="button"
-          onClick={() => run(() => api.changeAccount(account.id, account.name, !account.closed), account.closed ? 'Reopened.' : 'Closed.')}
-        >
-          {account.closed ? 'Reopen account' : 'Close account'}
-        </button>
+      <div className="group">
+        <div className="row">
+          <span className="row-text">
+            {account.closed ? 'Closed' : 'No longer using it?'}
+            <small>{account.closed ? 'Reopen it to add transactions again.' : 'Close it. Its history stays.'}</small>
+          </span>
+          <button
+            className="button button-quiet"
+            type="button"
+            onClick={() =>
+              run(() => api.changeAccount(account.id, account.name, !account.closed), account.closed ? 'Reopened.' : 'Closed.')
+            }
+          >
+            {account.closed ? 'Reopen' : 'Close account'}
+          </button>
+        </div>
       </div>
-      {message && <p role="status">{message}</p>}
-    </section>
+      {message && (
+        <p className="lead" role="status">
+          {message}
+        </p>
+      )}
+    </>
   );
 }

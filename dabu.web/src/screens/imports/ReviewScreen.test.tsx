@@ -70,11 +70,12 @@ describe('review', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('2 of 2 left in this set. 28 more waiting.')).toBeTruthy();
-    await user.selectOptions(screen.getAllByLabelText('Category or transfer')[0], 'Housing');
+    expect(await screen.findByText('2 left, then 28 more')).toBeTruthy();
+    await user.click(screen.getAllByLabelText('Category')[0]);
+    await user.click(screen.getByRole('option', { name: 'Housing' }));
     await user.click(screen.getAllByRole('button', { name: 'Accept' })[0]);
 
-    expect(await screen.findByText('Accepted as Housing')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy();
     expect(requests.find((request) => request.route === 'POST /api/v1/review/row-1/accept')?.body).toMatchObject({
       payee: 'RENT DEC',
       categoryId: 'housing',
@@ -82,7 +83,7 @@ describe('review', () => {
     });
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(await screen.findByText('2 of 2 left in this set. 28 more waiting.')).toBeTruthy();
+    expect(await screen.findByText('2 left, then 28 more')).toBeTruthy();
     expect(requests.some((request) => request.route === 'POST /api/v1/review/row-1/restore')).toBe(true);
   });
 
@@ -95,9 +96,9 @@ describe('review', () => {
       </MemoryRouter>,
     );
 
-    await user.click(await screen.findByRole('button', { name: /Transfer with Card/ }));
+    await user.click(await screen.findByRole('button', { name: /Moved to or from Card/ }));
 
-    expect(await screen.findByText('Transfer with Card')).toBeTruthy();
+    expect(await screen.findByText('Moved to or from Card')).toBeTruthy();
     expect(requests.find((request) => request.route === 'POST /api/v1/review/row-2/transfer')?.body).toMatchObject({ otherRowId: 'row-9' });
   });
 });

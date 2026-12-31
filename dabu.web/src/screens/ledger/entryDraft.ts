@@ -74,20 +74,20 @@ export function toRequest(draft: Draft, id: string, context: DraftContext): { re
   for (const part of parts) {
     const share = parseTypedAmount(part.amount, exponent, locale);
     if (share === null || toMinor(share, exponent) === 0n) {
-      return { error: 'Enter an amount on every line.' };
+      return { error: 'Enter an amount for every part.' };
     }
     const shareMinor = toMinor(share, exponent);
     assigned += shareMinor;
 
     const target = targetAccount(part, context);
     if (target?.id === account.id) {
-      return { error: 'A transfer needs a different account.' };
+      return { error: 'Choose a different account to move money to.' };
     }
     if (target && target.currency !== account.currency) {
       const targetExponent = exponentOf(target.currency);
       const arrives = parseTypedAmount(part.arrivesAs, targetExponent, locale);
       if (arrives === null || toMinor(arrives, targetExponent) === 0n) {
-        return { error: `Enter how much arrived in ${target.name}, in ${target.currency}.` };
+        return { error: `Enter how much moved in ${target.name}, in ${target.currency}.` };
       }
       lines.push({ accountId: target.id, amount: fromMinor(-sign * toMinor(arrives, targetExponent), targetExponent) });
     } else if (target) {
@@ -104,7 +104,7 @@ export function toRequest(draft: Draft, id: string, context: DraftContext): { re
   }
 
   if (assigned !== totalMinor) {
-    return { error: `The lines add up to ${fromMinor(assigned, exponent)}, not ${total}.` };
+    return { error: `The parts add up to ${fromMinor(assigned, exponent)}, not ${total}.` };
   }
 
   return {

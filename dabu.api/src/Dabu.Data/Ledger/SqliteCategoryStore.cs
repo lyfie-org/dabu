@@ -72,6 +72,16 @@ internal sealed class SqliteCategoryStore(SqliteDatabase database, SqliteWriter 
                 return CategoryRemoval.InUse;
             }
 
+            await connection.ExecuteAsync(
+                """
+                delete from budget_limit where budget_id in (
+                    select budget.id from budget join category on category.id = budget.category_id
+                    where category.household_id = @householdId and category.id = @id);
+                delete from budget where category_id in (select id from category where household_id = @householdId and id = @id);
+                """,
+                new { householdId, id },
+                transaction);
+
             var removed = await connection.ExecuteAsync(
                 "delete from category where household_id = @householdId and id = @id",
                 new { householdId, id },

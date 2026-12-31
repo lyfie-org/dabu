@@ -1,7 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Field } from '../../components/Field';
+import { failureText } from '../../failure';
 
 type PasswordPromptProps = {
+  title: string;
   actionLabel: string;
   busyLabel: string;
   onConfirm: (password: string, form: FormData) => Promise<void>;
@@ -9,7 +11,7 @@ type PasswordPromptProps = {
   children?: ReactNode;
 };
 
-export function PasswordPrompt({ actionLabel, busyLabel, onConfirm, onCancel, children }: PasswordPromptProps) {
+export function PasswordPrompt({ title, actionLabel, busyLabel, onConfirm, onCancel, children }: PasswordPromptProps) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -21,13 +23,14 @@ export function PasswordPrompt({ actionLabel, busyLabel, onConfirm, onCancel, ch
     try {
       await onConfirm(String(form.get('password')), form);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(failureText(failure));
       setBusy(false);
     }
   }
 
   return (
-    <form className="form inline-form" onSubmit={submit}>
+    <form className="form panel-form" onSubmit={submit} aria-label={title}>
+      <strong>{title}</strong>
       {children}
       <Field label="Your password" name="password" type="password" autoComplete="current-password" required autoFocus />
       {error && (

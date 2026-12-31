@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { CaretLeft } from '@phosphor-icons/react';
 import {
   api,
   PasswordRequiredError,
@@ -10,10 +11,18 @@ import {
   type UploadedFile,
 } from '../../api';
 import { useAppData } from '../../AppData';
+import { Disclosure } from '../../components/Disclosure';
+import { ErrorText } from '../../components/ErrorText';
+import { Field } from '../../components/Field';
+import { FileDrop } from '../../components/FileDrop';
+import { Title } from '../../components/Title';
+import { SelectField } from '../../components/SelectField';
 import { formatDate } from '../../dates';
+import { failureText } from '../../failure';
 import { formatAmount } from '../../money';
 import { KnownFormats } from './KnownFormats';
 import { MappingForm } from './MappingForm';
+import { RecentImports } from './RecentImports';
 import { RecognisedImport } from './RecognisedImport';
 import { blankMapping, fitsColumns, type MappingDraft } from './columnRoles';
 
@@ -58,12 +67,14 @@ function ImportFlow() {
   const location = useLocation();
   const navigate = useNavigate();
   const openAccounts = accounts.filter((account) => !account.closed);
-  const [accountId, setAccountId] = useState(searchParams.get('account') ?? openAccounts[0]?.id ?? '');
+  const [accountId, setAccountId] = useState(
+    searchParams.get('account') ?? (openAccounts.find((account) => account.kind === 'bank') ?? openAccounts[0])?.id ?? '',
+  );
   const [stage, setStage] = useState<Stage>({ step: 'choose' });
   const [error, setError] = useState<string | undefined>((location.state as { notice?: string } | null)?.notice);
   const [busy, setBusy] = useState(false);
   const [formats, setFormats] = useState<StatementFormat[]>([]);
-  const [needsPassword, setNeedsPassword] = useState(false);
+  const [lockedFile, setLockedFile] = useState<File>();
 
   useEffect(() => {
     api
@@ -77,24 +88,17 @@ function ImportFlow() {
     setStage({ step: 'map', file, account, initial, profiles, password });
   }
 
-  async function read(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const file = form.get('file');
-    const password = String(form.get('password') ?? '') || null;
+  async function read(file: File, password: string | null) {
     const account = openAccounts.find((candidate) => candidate.id === accountId);
     if (!account) {
-      setError('Choose the account the statement belongs to.');
-      return;
-    }
-    if (!(file instanceof File) || file.size === 0) {
-      setError('Choose a statement file.');
+      setError('Choose an account first.');
       return;
     }
     setBusy(true);
+    setError(undefined);
     try {
       const uploaded = await api.uploadFile(file, password);
-      setError(undefined);
+      setLockedFile(undefined);
       if (uploaded.recognised) {
         setStage({ step: 'recognised', file: uploaded, format: uploaded.recognised, account, password });
       } else {
@@ -102,20 +106,27 @@ function ImportFlow() {
       }
     } catch (failure) {
       if (failure instanceof PasswordRequiredError) {
-        setNeedsPassword(true);
+        setLockedFile(file);
       }
-      setError(failure instanceof Error ? failure.message : String(failure));
+      if (!(failure instanceof PasswordRequiredError) || password !== null) {
+        setError(failureText(failure));
+      }
     } finally {
       setBusy(false);
     }
   }
 
+  function unlock(event: FormEvent<HTMLFormElement>, file: File) {
+    event.preventDefault();
+    read(file, String(new FormData(event.currentTarget).get('password')));
+  }
+
   if (openAccounts.length === 0) {
     return (
       <>
-        <h1>Import a statement</h1>
-        <p className="lead">
-          Add an <Link to="/accounts">account</Link> first, then import its statement.
+        <h1>Import</h1>
+        <p className="empty">
+          <Link to="/accounts">Add an account</Link> first, then bring in its statement.
         </p>
       </>
     );
@@ -123,46 +134,55 @@ function ImportFlow() {
 
   return (
     <>
-      <h1>Import a statement</h1>
+      <Title
+        level={1}
+        help={<>Download a statement from your bank and drop it here. Dabu skips anything it already has, so overlapping files are fine.</>}
+      >
+        Import
+      </Title>
       {stage.step === 'choose' && (
-        <form className="settings-section form settings-form" onSubmit={read} aria-label="Choose a statement">
-          <p className="lead">
-            Download the statement from your bank as PDF, CSV, Excel, OFX, QIF, CAMT.053 or MT940. Dabu keeps the original file, so you can
-            always see where an entry came from.
-          </p>
-          <label className="entry-field">
-            <span>Account</span>
-            <select value={accountId} onChange={(event) => setAccountId(event.target.value)}>
-              {openAccounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="entry-field">
-            <span>Statement file</span>
-            <input name="file" type="file" accept={acceptedFiles} />
-          </label>
-          {needsPassword && (
-            <label className="entry-field">
-              <span>PDF password</span>
-              <input name="password" type="password" autoComplete="off" autoFocus />
-              <small className="faint">Dabu uses it to read this file and does not keep it.</small>
-            </label>
-          )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="form-actions">
-            <button className="button button-primary" type="submit" disabled={busy}>
-              {busy ? 'Reading…' : 'Read file'}
-            </button>
-          </div>
-          {formats.length > 0 && <KnownFormats formats={formats} />}
-        </form>
+        <>
+          <section className="card form" aria-label="Choose a statement">
+            <SelectField
+              label="Statement for"
+              options={openAccounts.map((account) => ({ value: account.id, label: account.name }))}
+              value={accountId}
+              onChange={setAccountId}
+            />
+            {lockedFile ? (
+              <form className="form" onSubmit={(event) => unlock(event, lockedFile)} aria-label="Unlock the file">
+                <Field
+                  label={`Password for ${lockedFile.name}`}
+                  name="password"
+                  type="password"
+                  autoComplete="off"
+                  required
+                  autoFocus
+                  hint="Used once to open the file, never saved."
+                />
+                <div className="form-actions">
+                  <button className="button button-primary" type="submit" disabled={busy}>
+                    {busy ? 'Opening…' : 'Open'}
+                  </button>
+                  <button className="button button-quiet" type="button" onClick={() => setLockedFile(undefined)}>
+                    Choose another file
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <FileDrop
+                label="Drop a statement, or browse"
+                detail="PDF, Excel, CSV and most bank formats"
+                accept={acceptedFiles}
+                busy={busy}
+                onFile={(file) => read(file, null)}
+              />
+            )}
+            <ErrorText>{error}</ErrorText>
+            {formats.length > 0 && <KnownFormats formats={formats} />}
+          </section>
+          <RecentImports />
+        </>
       )}
       {stage.step === 'recognised' && (
         <RecognisedImport
@@ -204,90 +224,85 @@ function ImportResult({ batchId }: { batchId: string }) {
     api
       .importDetail(batchId)
       .then(setDetail)
-      .catch((problem: unknown) => setFailure(problem instanceof Error ? problem.message : String(problem)));
+      .catch((problem: unknown) => setFailure(failureText(problem)));
   }, [batchId]);
 
   async function discard(fileName: string) {
     await api.discardImport(batchId);
-    navigate('/import', { state: { notice: `Discarded the import of ${fileName}. Rows you already reviewed stay in the ledger.` } });
+    navigate('/import', { state: { notice: `Removed ${fileName}. Anything you already accepted stays.` } });
   }
 
   if (!detail) {
     return failure ? (
       <>
-        <h1>Import a statement</h1>
-        <p className="error" role="alert">
-          This import could not be loaded: {failure}
-        </p>
+        <h1>Import</h1>
+        <ErrorText>{failure}</ErrorText>
       </>
     ) : null;
   }
 
   const { batch, problems, statement } = detail;
-  const date = (isoDate: string) => formatDate(isoDate, settings.dateFormat, locale);
   return (
     <>
-      <h1>Import a statement</h1>
-      <section className="settings-section" aria-labelledby="import-result">
-        <h2 id="import-result">{batch.fileName}</h2>
-        <ul className="import-counts">
-          <li>
-            <strong>{batch.added}</strong> new {batch.added === 1 ? 'row is' : 'rows are'} waiting for review
-          </li>
-          <li>
-            <strong>{batch.duplicates}</strong> {batch.duplicates === 1 ? 'was' : 'were'} already imported
-          </li>
+      <header>
+        <Link to="/import" className="back-link">
+          <CaretLeft size={16} weight="bold" aria-hidden="true" />
+          Import
+        </Link>
+        <h1>{batch.pending > 0 ? 'Ready to review' : 'All done'}</h1>
+        <p className="lead">{batch.fileName}</p>
+      </header>
+      <section className="card import-result" aria-label="Import result">
+        <dl className="figures">
+          <div>
+            <dt>New</dt>
+            <dd>{batch.added}</dd>
+          </div>
+          <div>
+            <dt>Already had</dt>
+            <dd>{batch.duplicates + batch.fromAlerts}</dd>
+          </div>
           {batch.unreadable > 0 && (
-            <li>
-              <strong>{batch.unreadable}</strong> could not be read
-            </li>
+            <div>
+              <dt>Couldn&rsquo;t read</dt>
+              <dd>{batch.unreadable}</dd>
+            </div>
           )}
-        </ul>
-        {batch.fromAlerts > 0 && (
-          <p>
-            Email alerts had already brought in {batch.fromAlerts} of these {batch.fromAlerts === 1 ? 'transaction' : 'transactions'}; the
-            statement replaced {batch.fromAlerts === 1 ? 'it' : 'them'} instead of adding {batch.fromAlerts === 1 ? 'it' : 'them'} twice.
-          </p>
-        )}
-        {statement && (
-          <p>
-            The statement {statement.from ? `runs from ${date(statement.from)} to ${date(statement.to)} and` : `to ${date(statement.to)}`}{' '}
-            closes at {formatAmount(statement.closing.amount, statement.closing.currency, locale)}. Once its rows are reviewed, the{' '}
-            <Link to={`/accounts/${batch.accountId}`}>account</Link> shows whether the ledger agrees.
-          </p>
-        )}
+          {statement && (
+            <div>
+              <dt>Closing balance, {formatDate(statement.to, settings.dateFormat, locale)}</dt>
+              <dd>{formatAmount(statement.closing.amount, statement.closing.currency, locale)}</dd>
+            </div>
+          )}
+        </dl>
         {problems.length > 0 && (
-          <table className="ledger-table">
-            <thead>
-              <tr>
-                <th scope="col">Line</th>
-                <th scope="col">Problem</th>
-                <th scope="col">Row in the file</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Disclosure summary={problems.length === 1 ? 'See the line we couldn’t read' : 'See the lines we couldn’t read'}>
+            <ul className="problem-list">
               {problems.map((problem) => (
-                <tr key={problem.lineNumber}>
-                  <td className="numeric">{problem.lineNumber}</td>
-                  <td>{problem.problem}</td>
-                  <td className="faint">{problem.cells.filter((cell) => cell.trim()).join(' · ')}</td>
-                </tr>
+                <li key={problem.lineNumber}>
+                  Line {problem.lineNumber}: {problem.problem}
+                  <small>{problem.cells.filter((cell) => cell.trim()).join(' · ')}</small>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </Disclosure>
         )}
         <div className="form-actions">
-          {batch.pending > 0 && (
+          {batch.pending > 0 ? (
             <Link className="button button-primary" to="/review">
-              Review {batch.pending} {batch.pending === 1 ? 'row' : 'rows'}
+              Review {batch.pending}
+            </Link>
+          ) : (
+            <Link className="button button-primary" to={`/accounts/${batch.accountId}`}>
+              See the account
             </Link>
           )}
           <Link className="button button-quiet" to="/import">
-            Import another file
+            Import another
           </Link>
           {batch.pending + batch.unreadable > 0 && (
-            <button className="button button-quiet" type="button" onClick={() => discard(batch.fileName)}>
-              Discard this import
+            <button className="text-button button-danger" type="button" onClick={() => discard(batch.fileName)}>
+              Undo import
             </button>
           )}
         </div>

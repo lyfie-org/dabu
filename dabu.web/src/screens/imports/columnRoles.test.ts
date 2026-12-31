@@ -22,7 +22,7 @@ describe('column roles', () => {
   });
 
   it('asks for the columns it cannot do without', () => {
-    expect(completeMapping(blankMapping())).toEqual({ error: 'Pick the column with the date.' });
+    expect(completeMapping(blankMapping())).toEqual({ error: 'Choose the date column.' });
 
     const ready = assignRole(assignRole(assignRole(blankMapping(), 0, 'date'), 1, 'payee'), 2, 'amount');
     const result = completeMapping(ready);

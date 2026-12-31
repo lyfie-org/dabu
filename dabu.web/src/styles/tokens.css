@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#eeede9, #0f1d22);
+  --sidebar: light-dark(#e7e6e1, #0c181c);
+  --surface: light-dark(#f8f7f4, #16272d);
+  --surface-2: light-dark(#e7e5df, #1e343b);
+  --field: light-dark(#fdfcfa, #112025);
+  --ink: light-dark(#1e1f22, #e6eef0);
+  --muted: light-dark(#5e5e57, #a3b7bd);
+  --faint: light-dark(#6b6a62, #8ba2a9);
+  --line: light-dark(#dad8d0, #23383f);
+  --line-strong: light-dark(#c4c1b6, #35505a);
+  --accent: light-dark(#8e2f3c, #e8775c);
+  --on-accent: light-dark(#f8f7f4, #0f1d22);
+  --accent-soft: light-dark(#ebd6d8, #3a2622);
+  --positive: light-dark(#2d6a58, #7fc4aa);
+  --warn: light-dark(#8a6410, #e0b25b);
+  --warn-soft: light-dark(#efe3bf, #38301a);
+  --ok-soft: light-dark(#d9e7df, #1a3129);
+  --gold: light-dark(#8f6512, #e4b655);
+  --gold-soft: light-dark(#f1e7cc, #2b2a1d);
+  --shadow-color: light-dark(rgb(46 40 28 / 0.2), rgb(0 0 0 / 0.55));
+  --shadow-soft: light-dark(rgb(46 40 28 / 0.06), rgb(0 0 0 / 0.2));
+
+  --coin-face: light-dark(#d4a23a, #e4b655);
+  --coin-edge: light-dark(#a8791f, #b88a2c);
+  --coin-engraving: light-dark(#7a5516, #6b4a10);
+  --coin-highlight: light-dark(#f2d98f, #f7de9a);
+
+  --qr-paper: #ffffff;
+  --qr-ink: #000000;
+
+  --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --sans: 'DM Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --fill: light-dark(rgb(30 31 34 / 0.055), rgb(230 238 240 / 0.07));
+  --fill-hover: light-dark(rgb(30 31 34 / 0.09), rgb(230 238 240 / 0.12));
+  --hairline: light-dark(rgb(30 31 34 / 0.09), rgb(230 238 240 / 0.09));
+  --material: light-dark(rgb(250 249 247 / 0.78), rgb(26 45 52 / 0.78));
+  --material-solid: light-dark(#fbfaf8, #1a2d34);
+  --glint: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.07));
+  --scrim: light-dark(rgb(40 36 28 / 0.28), rgb(4 9 11 / 0.6));
+
+  --shadow: inset 0 1px 0 var(--glint), 0 1px 2px var(--shadow-soft), 0 12px 32px -16px var(--shadow-color);
+  --shadow-floating:
+    inset 0 1px 0 var(--glint), 0 0 0 1px var(--hairline), 0 8px 20px -8px var(--shadow-color), 0 28px 64px -20px var(--shadow-color);
+
+  --radius-control: 12px;
+  --radius-card: 22px;
+  --radius-panel: 18px;
+
+  --spring: linear(0, 0.191 10%, 0.475 20%, 0.692 30%, 0.829 40%, 0.908 50%, 0.952 60%, 0.976 70%, 0.988 80%, 0.995 90%, 1);
+  --spring-time: 420ms;
+  --quick: 160ms ease;
+  --sidebar-width: 256px;
+  --tab-bar-height: 64px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

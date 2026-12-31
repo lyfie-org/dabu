@@ -1,8 +1,15 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
+import { Trash } from '@phosphor-icons/react';
 import { api, type Category } from '../api';
 import { useAppData } from '../AppData';
-import { categoryTree, type CategoryNode } from '../categoryTree';
+import { categoryOptions, categoryTree, type CategoryNode } from '../categoryTree';
+import { ErrorText } from '../components/ErrorText';
+import { Field } from '../components/Field';
+import type { Option } from '../components/options';
+import { Select } from '../components/Select';
+import { SelectField } from '../components/SelectField';
 import { UndoToast } from '../components/UndoToast';
+import { failureText } from '../failure';
 import { uuidv7 } from '../ids';
 
 export function CategoriesScreen() {
@@ -19,7 +26,7 @@ export function CategoriesScreen() {
       await reloadCategories();
       return true;
     } catch (failure) {
-      setMessage(failure instanceof Error ? failure.message : String(failure));
+      setMessage(failureText(failure));
       return false;
     }
   }
@@ -50,107 +57,71 @@ export function CategoriesScreen() {
   return (
     <>
       <h1>Categories</h1>
-      <form className="settings-section panel-row" onSubmit={add} aria-label="New category">
-        <label className="entry-field">
-          <span>New category</span>
-          <input name="name" required maxLength={64} />
-        </label>
-        <label className="entry-field">
-          <span>Inside</span>
-          <ParentSelect name="parentId" tree={tree} />
-        </label>
+      <form className="card inline-fields" onSubmit={add} aria-label="New category">
+        <Field label="New category" name="name" required maxLength={64} placeholder="Groceries" autoComplete="off" />
+        <SelectField label="Inside" name="parentId" options={parentOptions(tree)} />
         <button className="button button-primary" type="submit">
           Add
         </button>
       </form>
-      {message && (
-        <p className="error" role="alert">
-          {message}
-        </p>
+      <ErrorText>{message}</ErrorText>
+      {tree.length === 0 ? (
+        <p className="empty">Start broad, like Food or Home. Add smaller ones inside them later.</p>
+      ) : (
+        <ul className="rows group">
+          {tree.map((category) => (
+            <CategoryRow
+              key={`${category.id}-${category.name}`}
+              category={category}
+              tree={tree}
+              onChange={(name, parentId) => run(() => api.changeCategory(category.id, name, parentId))}
+              onRemove={() => remove(category)}
+            />
+          ))}
+        </ul>
       )}
-      <ul className="category-list">
-        {tree.map((category) => (
-          <CategoryRow
-            key={category.id}
-            category={category}
-            tree={tree}
-            onChange={(name, parentId) => run(() => api.changeCategory(category.id, name, parentId))}
-            onRemove={() => remove(category)}
-          />
-        ))}
-      </ul>
-      {tree.length === 0 && <p className="lead">No categories yet. Add groups like Food or Home, then smaller ones inside them.</p>}
-      {removed && <UndoToast message={`${removed.name} removed.`} onUndo={undoRemove} onDismiss={dismissRemoved} />}
+      {removed && <UndoToast message={`${removed.name} removed`} onUndo={undoRemove} onDismiss={dismissRemoved} />}
     </>
   );
 }
 
-function ParentSelect({
-  name,
-  tree,
-  value,
-  exclude,
-  onChange,
-}: {
-  name?: string;
-  tree: CategoryNode[];
-  value?: string;
-  exclude?: string;
-  onChange?: (value: string) => void;
-}) {
-  const excluded = new Set<string>();
-  if (exclude) {
-    const excludedPath = tree.find((category) => category.id === exclude)?.path ?? '';
-    tree
-      .filter((category) => category.path === excludedPath || category.path.startsWith(`${excludedPath} › `))
-      .forEach((category) => excluded.add(category.id));
-  }
-
-  return (
-    <select name={name} aria-label="Inside" value={value} onChange={onChange && ((event) => onChange(event.target.value))}>
-      <option value="">Top level</option>
-      {tree
-        .filter((category) => !excluded.has(category.id))
-        .map((category) => (
-          <option key={category.id} value={category.id}>
-            {'\u2003'.repeat(category.depth)}
-            {category.name}
-          </option>
-        ))}
-    </select>
-  );
+function parentOptions(tree: CategoryNode[], exclude?: CategoryNode): Option[] {
+  const available = exclude
+    ? tree.filter((category) => category.path !== exclude.path && !category.path.startsWith(`${exclude.path} › `))
+    : tree;
+  return [{ value: '', label: 'Top level' }, ...categoryOptions(available)];
 }
 
-function CategoryRow({
-  category,
-  tree,
-  onChange,
-  onRemove,
-}: {
+type CategoryRowProps = {
   category: CategoryNode;
   tree: CategoryNode[];
   onChange: (name: string, parentId: string | null) => Promise<boolean>;
   onRemove: () => void;
-}) {
+};
+
+function CategoryRow({ category, tree, onChange, onRemove }: CategoryRowProps) {
   const [name, setName] = useState(category.name);
 
   return (
-    <li style={{ paddingInlineStart: `${category.depth * 24}px` }}>
+    <li className="row category-row" style={{ paddingInlineStart: `${16 + category.depth * 28}px` }}>
       <input
+        className="bare-input"
         aria-label={`Name of ${category.path}`}
         value={name}
         maxLength={64}
         onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
         onBlur={() => name !== category.name && onChange(name, category.parentId)}
       />
-      <ParentSelect
-        tree={tree}
+      <Select
+        label={`Move ${category.name} inside`}
+        size="small"
+        options={parentOptions(tree, category)}
         value={category.parentId ?? ''}
-        exclude={category.id}
         onChange={(parentId) => onChange(name, parentId || null)}
       />
-      <button className="button button-quiet" type="button" onClick={onRemove}>
-        Remove
+      <button className="icon-button" type="button" aria-label={`Remove ${category.name}`} title="Remove" onClick={onRemove}>
+        <Trash size={18} />
       </button>
     </li>
   );

@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import type { NetWorth } from '../../api';
 import { useAppData } from '../../AppData';
-import { formatDate } from '../../dates';
+import { HelpTip } from '../../components/HelpTip';
+import { Select } from '../../components/Select';
 import { formatAmount } from '../../money';
 import { owedShare } from './homeText';
 
@@ -22,10 +23,10 @@ export function NetWorthCard({ worth, failure, onCurrencyChange }: NetWorthCardP
       <section className="card card-hero" aria-label="Net worth">
         {failure ? (
           <p className="error" role="alert">
-            Net worth could not load: {failure}
+            Your net worth couldn&rsquo;t be loaded. {failure}
           </p>
         ) : (
-          <p className="faint">Adding up your accounts&hellip;</p>
+          <p className="faint">Adding it up&hellip;</p>
         )}
       </section>
     );
@@ -36,40 +37,40 @@ export function NetWorthCard({ worth, failure, onCurrencyChange }: NetWorthCardP
   return (
     <section className="card card-hero" aria-label="Net worth">
       <div className="card-head">
-        <p className="eyebrow">Net worth on {formatDate(worth.on, settings.dateFormat, locale)}</p>
+        <div className="hero-label">
+          Net worth
+          <HelpTip about="net worth">Everything you have, minus everything you owe, across all your accounts.</HelpTip>
+        </div>
         {currencies.length > 1 && (
-          <label className="currency-pick">
-            <span className="visually-hidden">Show in</span>
-            <select value={worth.currency} onChange={(event) => onCurrencyChange(event.target.value)}>
-              {currencies.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Show in"
+            size="small"
+            options={currencies.map((code) => ({ value: code, label: code }))}
+            value={worth.currency}
+            onChange={onCurrencyChange}
+          />
         )}
       </div>
 
       <p className="hero-figure">{formatAmount(worth.total.amount, worth.currency, locale)}</p>
 
       <div className="worth-balance" aria-hidden="true">
-        <span style={{ flexGrow: 1 - share }} />
-        <span style={{ flexGrow: share }} />
+        {share < 1 && <span className="swatch-have" style={{ flexGrow: 1 - share }} />}
+        {share > 0 && <span className="swatch-owe" style={{ flexGrow: share }} />}
       </div>
 
       <dl className="worth-split">
         <div>
           <dt>
             <span className="swatch swatch-have" />
-            What you have
+            You have
           </dt>
           <dd className="amount">{formatAmount(worth.assets.amount, worth.currency, locale)}</dd>
         </div>
         <div>
           <dt>
             <span className="swatch swatch-owe" />
-            What you owe
+            You owe
           </dt>
           <dd className="amount">{formatAmount(worth.liabilities.amount, worth.currency, locale)}</dd>
         </div>
@@ -77,8 +78,8 @@ export function NetWorthCard({ worth, failure, onCurrencyChange }: NetWorthCardP
 
       {worth.missingRates.length > 0 && (
         <p className="notice" role="status">
-          Not included: accounts in {worth.missingRates.join(', ')}, because there is no exchange rate to {worth.currency}.{' '}
-          <Link to={`/rates?to=${worth.currency}`}>Add a rate</Link>
+          Your {worth.missingRates.join(' and ')} money isn&rsquo;t counted yet.{' '}
+          <Link to={`/rates?to=${worth.currency}`}>Add an exchange rate</Link>
         </p>
       )}
     </section>

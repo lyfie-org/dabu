@@ -22,16 +22,13 @@ export function SessionList({ sessions, onChanged }: SessionListProps) {
 
   return (
     <>
-      <ul className="session-list">
+      <ul className="rows group">
         {ordered.map((session) => (
-          <li key={session.id}>
-            <div>
-              <div className="session-device">{deviceName(session.userAgent)}</div>
-              <div className="session-meta">
-                {session.current ? 'This device' : `Last active ${new Date(session.lastSeenAt).toLocaleString()}`}
-                {session.address && ` · ${session.address}`}
-              </div>
-            </div>
+          <li key={session.id} className="row">
+            <span className="row-text">
+              {deviceName(session.userAgent)}
+              <small>{session.current ? 'This device' : `Last active ${new Date(session.lastSeenAt).toLocaleDateString()}`}</small>
+            </span>
             {!session.current && (
               <button className="button button-quiet" type="button" onClick={() => end(session.id)}>
                 Sign out
@@ -41,7 +38,7 @@ export function SessionList({ sessions, onChanged }: SessionListProps) {
         ))}
       </ul>
       {hasOthers && (
-        <button className="button button-quiet" type="button" onClick={endOthers}>
+        <button className="text-button button-danger" type="button" onClick={endOthers}>
           Sign out everywhere else
         </button>
       )}

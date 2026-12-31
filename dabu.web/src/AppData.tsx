@@ -73,7 +73,7 @@ export function AppDataProvider({ user, children }: { user: CurrentUser; childre
     return (
       <main className="gate">
         <div className="gate-card">
-          <p role="alert">Dabu could not load your data: {failure}</p>
+          <p role="alert">Your data couldn&rsquo;t be loaded. {failure}</p>
           <button className="button button-primary" type="button" onClick={() => setAttempt((count) => count + 1)}>
             Try again
           </button>

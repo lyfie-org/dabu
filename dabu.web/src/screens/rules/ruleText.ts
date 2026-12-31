@@ -1,9 +1,9 @@
 import type { Account, Category, Rule, RuleDraft, RuleStage } from '../../api';
 
 export const stageLabels: Record<RuleStage, string> = {
-  Pre: 'First: tidy the bank text',
-  Default: 'Then: name and categorise',
-  Post: 'Last word',
+  Pre: 'First',
+  Default: 'In the middle',
+  Post: 'Last',
 };
 
 const channelWords = new Set([
@@ -61,5 +61,5 @@ export function describeRule(rule: Rule | RuleDraft, accounts: Account[], catego
   if (rule.then.setCategoryId)
     then.push(`category ${categories.find((category) => category.id === rule.then.setCategoryId)?.name ?? 'removed'}`);
   if (rule.then.addTags?.length) then.push(`tags ${rule.then.addTags.join(', ')}`);
-  return `When ${when.join(' and ') || 'anything'}: ${then.join(', ') || 'nothing'}.`;
+  return `If ${when.join(' and ') || 'anything'}, set ${then.join(', ') || 'nothing'}`;
 }

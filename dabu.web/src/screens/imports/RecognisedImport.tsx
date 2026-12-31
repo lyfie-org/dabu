@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { SealCheck } from '@phosphor-icons/react';
 import { api, type Account, type StatementFormat, type UploadedFile } from '../../api';
+import { ErrorText } from '../../components/ErrorText';
+import { failureText } from '../../failure';
 import { uuidv7 } from '../../ids';
 
 type RecognisedImportProps = {
@@ -35,26 +38,26 @@ export function RecognisedImport({ file, format, account, password, onImported, 
       });
       onImported(batch.id);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(failureText(failure));
       setBusy(false);
     }
   }
 
   return (
-    <section className="settings-section form" aria-labelledby="recognised-file">
-      <h2 id="recognised-file">
-        {file.name} into {account.name}
-      </h2>
-      <p className="lead">
-        Dabu recognised this as <strong>{format.name}</strong>
-        {file.currency ? ` in ${file.currency}` : ''}, so there are no columns to choose. {count}{' '}
-        {isTable ? `${count === 1 ? 'row' : 'rows'} below the header` : `${count === 1 ? 'transaction' : 'transactions'} in the file`}
-        {rows.length < count ? `; the first ${rows.length} are shown` : ''}.
-      </p>
+    <section className="card form" aria-labelledby="recognised-file">
+      <div className="recognised">
+        <SealCheck size={32} weight="duotone" aria-hidden="true" />
+        <div>
+          <h2 id="recognised-file">{format.name}</h2>
+          <p className="lead">
+            {count} {count === 1 ? 'transaction' : 'transactions'} for {account.name}
+          </p>
+        </div>
+      </div>
       {wrongCurrency && (
-        <p className="error" role="alert">
-          This statement is in {file.currency}, but {account.name} is kept in {account.currency}. Choose another account.
-        </p>
+        <ErrorText>
+          {`This statement is in ${file.currency}, but ${account.name} is in ${account.currency}. Choose another account.`}
+        </ErrorText>
       )}
       <div className="mapping-preview">
         <table className="ledger-table">
@@ -78,23 +81,19 @@ export function RecognisedImport({ file, format, account, password, onImported, 
           </tbody>
         </table>
       </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorText>{error}</ErrorText>
       <div className="form-actions">
         <button className="button button-primary" type="button" disabled={busy || wrongCurrency} onClick={importFile}>
           {busy ? 'Importing…' : 'Import'}
         </button>
+        <button className="button button-quiet" type="button" onClick={onBack}>
+          Back
+        </button>
         {onChooseColumns && (
-          <button className="button button-quiet" type="button" onClick={onChooseColumns}>
-            Choose the columns myself
+          <button className="text-button" type="button" onClick={onChooseColumns}>
+            Looks wrong? Set the columns yourself
           </button>
         )}
-        <button className="button button-quiet" type="button" onClick={onBack}>
-          Choose another file
-        </button>
       </div>
     </section>
   );

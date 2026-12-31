@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, CalendarCheck, CalendarX, CheckCircle, Repeat, Scales, Tray } from '@phosphor-icons/react';
-import { api, type Bill, type Reconciliation } from '../../api';
+import { ArrowRight, CalendarCheck, CalendarX, ChartPieSlice, CheckCircle, Repeat, Scales, Tray } from '@phosphor-icons/react';
+import { api, type Bill, type Budget, type Reconciliation } from '../../api';
 import { useAppData } from '../../AppData';
+import { categoryName } from '../../categoryTree';
 import { formatAmount } from '../../money';
+import { isOver } from '../budgets/budgetText';
 import { plural } from './homeText';
 
 type Task = {
@@ -14,8 +16,8 @@ type Task = {
   tone: 'warn' | 'plain';
 };
 
-export function AttentionCard({ bills }: { bills: Bill[] }) {
-  const { accounts, waiting, locale } = useAppData();
+export function AttentionCard({ bills, budgets }: { bills: Bill[]; budgets: Budget[] }) {
+  const { accounts, categories, waiting, locale } = useAppData();
   const [checks, setChecks] = useState<Reconciliation[]>([]);
   const [suggested, setSuggested] = useState(0);
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? 'an account';
@@ -37,7 +39,7 @@ export function AttentionCard({ bills }: { bills: Bill[] }) {
       key: 'review',
       to: '/review',
       icon: <Tray />,
-      text: `${plural(waiting, 'row', 'rows')} waiting for review`,
+      text: `${plural(waiting, 'transaction', 'transactions')} to review`,
       tone: 'plain',
     });
   }
@@ -48,7 +50,7 @@ export function AttentionCard({ bills }: { bills: Bill[] }) {
         key: `check-${check.accountId}`,
         to: `/accounts/${check.accountId}`,
         icon: <Scales />,
-        text: `${accountName(check.accountId)} is ${difference} away from its statement`,
+        text: `${accountName(check.accountId)} is ${difference} off its statement`,
         tone: 'warn',
       });
     }
@@ -59,7 +61,7 @@ export function AttentionCard({ bills }: { bills: Bill[] }) {
         key: `bill-${bill.itemId}-${bill.dueOn}`,
         to: '/bills',
         icon: <CalendarX />,
-        text: `${bill.name} was not paid`,
+        text: `${bill.name} looks unpaid`,
         tone: 'warn',
       });
     }
@@ -73,23 +75,32 @@ export function AttentionCard({ bills }: { bills: Bill[] }) {
       });
     }
   }
+  for (const budget of budgets.filter((candidate) => isOver(candidate))) {
+    tasks.push({
+      key: `budget-${budget.id}`,
+      to: '/budgets',
+      icon: <ChartPieSlice />,
+      text: `${categoryName(categories, budget.categoryId)} is over budget`,
+      tone: 'warn',
+    });
+  }
   if (suggested > 0) {
     tasks.push({
       key: 'recurring',
       to: '/bills',
       icon: <Repeat />,
-      text: `${plural(suggested, 'payment looks', 'payments look')} recurring`,
+      text: `${plural(suggested, 'payment repeats', 'payments repeat')}. Track as bills?`,
       tone: 'plain',
     });
   }
 
   return (
-    <section className="card card-attention" aria-labelledby="attention-heading">
-      <h2 id="attention-heading">Needs you</h2>
+    <section className="card" aria-labelledby="attention-heading">
+      <h2 id="attention-heading">For you</h2>
       {tasks.length === 0 ? (
         <p className="all-clear">
           <CheckCircle weight="duotone" />
-          Nothing needs you right now.
+          You&rsquo;re all caught up
         </p>
       ) : (
         <ul className="task-list">

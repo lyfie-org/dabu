@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
@@ -86,11 +86,11 @@ describe('overview', () => {
 
     const worth = await screen.findByRole('region', { name: 'Net worth' });
     expect(await within(worth).findAllByText('₹1,25,000.00')).toHaveLength(2);
-    expect(within(worth).getByRole('status').textContent).toContain('Not included: accounts in AED');
+    expect(within(worth).getByRole('status').textContent).toContain('Your AED money isn’t counted yet');
     const dirhams = within(screen.getByRole('region', { name: 'Accounts' }))
-      .getByRole('link', { name: 'Dirhams' })
+      .getByRole('link', { name: /Dirhams/ })
       .closest('li');
-    expect(dirhams?.textContent).toContain('Rate unavailable');
+    expect(dirhams?.textContent).toContain('No rate yet');
   });
 
   it('lists what needs attention, and says so when nothing does', async () => {
@@ -141,15 +141,39 @@ describe('overview', () => {
     });
     renderHome();
 
-    const attention = await screen.findByRole('region', { name: 'Needs you' });
-    expect(await within(attention).findByRole('link', { name: '3 rows waiting for review' })).toBeDefined();
-    expect(await within(attention).findByRole('link', { name: 'Savings is ₹100.00 away from its statement' })).toBeDefined();
-    expect(within(attention).getByRole('link', { name: 'Rent was not paid' }).getAttribute('href')).toBe('/bills');
+    const attention = await screen.findByRole('region', { name: 'For you' });
+    expect(await within(attention).findByRole('link', { name: '3 transactions to review' })).toBeDefined();
+    expect(await within(attention).findByRole('link', { name: 'Savings is ₹100.00 off its statement' })).toBeDefined();
+    expect(within(attention).getByRole('link', { name: 'Rent looks unpaid' }).getAttribute('href')).toBe('/bills');
 
     cleanup();
     fakeServer(signedIn);
     renderHome();
 
-    expect(await within(await screen.findByRole('region', { name: 'Needs you' })).findByText('Nothing needs you right now.')).toBeDefined();
+    expect(await within(await screen.findByRole('region', { name: 'For you' })).findByText('You’re all caught up')).toBeDefined();
+  });
+
+  it('shows only the pinned cards and saves a change at once', async () => {
+    const requests = fakeServer({
+      ...signedIn,
+      'GET /api/v1/home': () => ({ status: 200, json: { cards: ['Accounts', 'NetWorth'] } }),
+      'PUT /api/v1/home': (body) => ({ status: 200, json: body }),
+    });
+    renderHome();
+
+    expect(await screen.findByRole('region', { name: 'Accounts' })).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'For you' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose cards' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Move Net worth up' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'For you' }));
+
+    expect(screen.getByRole('region', { name: 'For you', hidden: true })).toBeDefined();
+    await waitFor(() =>
+      expect(requests.filter((request) => request.route === 'PUT /api/v1/home').map((request) => request.body)).toEqual([
+        { cards: ['NetWorth', 'Accounts'] },
+        { cards: ['NetWorth', 'Accounts', 'Attention'] },
+      ]),
+    );
   });
 });

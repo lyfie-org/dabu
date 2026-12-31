@@ -38,24 +38,29 @@ export function ExternalLoginPanel({ name, linked, onChanged }: ExternalLoginPan
     onChanged();
   }
 
+  if (confirming) {
+    return (
+      <PasswordPrompt
+        title={name}
+        actionLabel={linked ? 'Unlink' : 'Continue'}
+        busyLabel={linked ? 'Unlinking' : 'Opening'}
+        onConfirm={linked ? unlink : link}
+        onCancel={() => setConfirming(false)}
+      />
+    );
+  }
+
   return (
-    <>
-      {notice && <p role="status">{notice}</p>}
-      {confirming ? (
-        <PasswordPrompt
-          actionLabel={linked ? 'Unlink' : `Continue to ${name}`}
-          busyLabel={linked ? 'Unlinking' : 'Opening'}
-          onConfirm={linked ? unlink : link}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        <div className="panel-row">
-          <p>{linked ? `Linked to ${name}.` : `Sign in with ${name} instead of your password.`}</p>
-          <button className="button button-quiet" type="button" onClick={() => setConfirming(true)}>
-            {linked ? 'Unlink' : `Link ${name}`}
-          </button>
-        </div>
-      )}
-    </>
+    <div className="row">
+      <span className="row-text">
+        {name}
+        <small role={notice ? 'status' : undefined}>
+          {notice ?? (linked ? 'Linked' : `Sign in with ${name} instead of your password`)}
+        </small>
+      </span>
+      <button className="button button-quiet" type="button" onClick={() => setConfirming(true)}>
+        {linked ? 'Unlink' : 'Link'}
+      </button>
+    </div>
   );
 }

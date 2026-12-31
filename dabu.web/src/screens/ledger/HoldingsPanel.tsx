@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { CaretRight, Plus } from '@phosphor-icons/react';
 import { api, type Account, type Holding } from '../../api';
 import { useAppData } from '../../AppData';
+import { DateField } from '../../components/DateField';
+import { ErrorText } from '../../components/ErrorText';
+import { Field } from '../../components/Field';
+import { Title } from '../../components/Title';
+import { Sheet } from '../../components/Sheet';
 import { UndoToast } from '../../components/UndoToast';
 import { formatDate, today } from '../../dates';
+import { failureText } from '../../failure';
 import { uuidv7 } from '../../ids';
 import { formatAmount, parseTypedAmount } from '../../money';
 
@@ -22,7 +29,7 @@ export function HoldingsPanel({ account }: { account: Account }) {
 
   useEffect(load, [load]);
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const quantity = parseTypedAmount(String(values.get('quantity')), quantityDecimals, locale);
@@ -39,11 +46,11 @@ export function HoldingsPanel({ account }: { account: Account }) {
         pricedOn: String(values.get('pricedOn')),
       });
       setError(undefined);
-      setEditing(null);
+      close();
       load();
       await reloadAccounts();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(failureText(failure));
     }
   }
 
@@ -67,93 +74,82 @@ export function HoldingsPanel({ account }: { account: Account }) {
   const current = editing === 'new' ? null : editing;
 
   return (
-    <section className="settings-section" aria-labelledby="holdings-heading">
-      <div className="panel-row">
-        <h2 id="holdings-heading">Holdings</h2>
-        {editing === null && (
-          <button className="button button-quiet" type="button" onClick={() => setEditing('new')}>
-            Add a holding
-          </button>
-        )}
+    <section className="section" aria-labelledby="holdings-heading">
+      <div className="section-head">
+        <Title
+          id="holdings-heading"
+          help={<>Shares, funds or anything counted in units. Units times price is added to this account and your net worth.</>}
+        >
+          What you hold
+        </Title>
+        <button className="text-button" type="button" onClick={() => setEditing('new')}>
+          <Plus size={16} />
+          Add
+        </button>
       </div>
-      <p className="lead">Units you hold and their latest price. Their value counts towards this account in your net worth.</p>
+      {holdings.length === 0 && <p className="empty">Add a fund or share to track its value.</p>}
       {holdings.length > 0 && (
-        <table className="ledger-table">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col" className="numeric">
-                Units
-              </th>
-              <th scope="col" className="numeric">
-                Price
-              </th>
-              <th scope="col" className="numeric">
-                Value
-              </th>
-              <th scope="col" />
-            </tr>
-          </thead>
-          <tbody>
-            {holdings.map((holding) => (
-              <tr key={holding.id}>
-                <td>
+        <ul className="rows group">
+          {holdings.map((holding) => (
+            <li key={holding.id}>
+              <button className="row row-link" type="button" onClick={() => setEditing(holding)}>
+                <span className="row-text">
                   {holding.name}
-                  <div className="row-memo">Priced on {formatDate(holding.pricedOn, settings.dateFormat, locale)}</div>
-                </td>
-                <td className="numeric amount">{holding.quantity}</td>
-                <td className="numeric amount">{holding.price}</td>
-                <td className="numeric amount">{formatAmount(holding.value.amount, holding.value.currency, locale)}</td>
-                <td className="numeric">
-                  <button className="button button-quiet" type="button" onClick={() => setEditing(holding)}>
-                    Update
-                  </button>{' '}
-                  <button className="button button-quiet" type="button" onClick={() => remove(holding)}>
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <small>
+                    {holding.quantity} units at {holding.price}, {formatDate(holding.pricedOn, settings.dateFormat, locale)}
+                  </small>
+                </span>
+                <span className="amount">{formatAmount(holding.value.amount, holding.value.currency, locale)}</span>
+                <CaretRight className="row-arrow" size={16} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {editing !== null && (
-        <form
-          key={current?.id ?? 'new'}
-          className="entry-fields"
-          onSubmit={save}
-          aria-label={current ? `Update ${current.name}` : 'New holding'}
+        <Sheet
+          title={current ? current.name : 'New holding'}
+          onClosed={() => {
+            setEditing(null);
+            setError(undefined);
+          }}
         >
-          <label className="entry-field entry-payee">
-            <span>Name</span>
-            <input name="name" required maxLength={80} defaultValue={current?.name ?? ''} />
-          </label>
-          <label className="entry-field entry-amount">
-            <span>Units</span>
-            <input name="quantity" inputMode="decimal" required defaultValue={current?.quantity ?? ''} />
-          </label>
-          <label className="entry-field entry-amount">
-            <span>Price per unit ({account.currency})</span>
-            <input name="price" inputMode="decimal" required defaultValue={current?.price ?? ''} />
-          </label>
-          <label className="entry-field">
-            <span>Priced on</span>
-            <input name="pricedOn" type="date" required defaultValue={current?.pricedOn ?? today()} />
-          </label>
-          <button className="button button-primary" type="submit">
-            Save
-          </button>
-          <button className="button button-quiet" type="button" onClick={() => setEditing(null)}>
-            Cancel
-          </button>
-        </form>
+          {(close) => (
+            <form className="form" onSubmit={(event) => save(event, close)} aria-label={current ? `Update ${current.name}` : 'New holding'}>
+              <Field label="Name" name="name" required maxLength={80} defaultValue={current?.name} placeholder="Index fund" />
+              <div className="field-pair">
+                <Field label="Units" name="quantity" inputMode="decimal" required defaultValue={current?.quantity} />
+                <Field
+                  label="Price per unit"
+                  name="price"
+                  unit={account.currency}
+                  inputMode="decimal"
+                  required
+                  defaultValue={current?.price}
+                />
+              </div>
+              <DateField label="Price as of" name="pricedOn" defaultValue={today()} />
+              <ErrorText>{error}</ErrorText>
+              <button className="button button-primary button-wide" type="submit">
+                Save
+              </button>
+              {current && (
+                <button
+                  className="button button-quiet button-danger button-wide"
+                  type="button"
+                  onClick={() => {
+                    close();
+                    remove(current);
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </form>
+          )}
+        </Sheet>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {removed && <UndoToast message={`${removed.name} removed.`} onUndo={undoRemove} onDismiss={dismissRemoved} />}
+      {removed && <UndoToast message={`${removed.name} removed`} onUndo={undoRemove} onDismiss={dismissRemoved} />}
     </section>
   );
 }

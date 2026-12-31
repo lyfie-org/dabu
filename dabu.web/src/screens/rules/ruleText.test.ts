@@ -24,7 +24,7 @@ describe('rule text', () => {
     };
 
     expect(describeRule(rule, [], [{ id: 'health', parentId: null, name: 'Health' }])).toBe(
-      'When payee is “Example Pharmacy” and money goes out: category Health, tags health.',
+      'If payee is “Example Pharmacy” and money goes out, set category Health, tags health',
     );
   });
 });

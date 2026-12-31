@@ -34,6 +34,6 @@ describe('bill text', () => {
         (amount) => amount,
         (date) => date,
       ),
-    ).toBe('Not seen in the ledger');
+    ).toBe('Was due 2026-12-03, no payment seen');
   });
 });

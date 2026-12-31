@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
+import { Plus, Trash } from '@phosphor-icons/react';
 import { api, type Rate, type RateList } from '../api';
 import { useAppData } from '../AppData';
+import { currencyOptions } from '../currencyOptions';
+import { DateField } from '../components/DateField';
+import { ErrorText } from '../components/ErrorText';
+import { Field } from '../components/Field';
+import { Title } from '../components/Title';
+import { Select } from '../components/Select';
+import { SelectField } from '../components/SelectField';
+import { Sheet } from '../components/Sheet';
 import { UndoToast } from '../components/UndoToast';
 import { formatDate, today } from '../dates';
+import { failureText } from '../failure';
 import { formatRate, parseTypedAmount } from '../money';
 
 const rateDecimals = 10;
 
 export function RatesScreen() {
-  const { settings, locale } = useAppData();
+  const { currencies, settings, locale } = useAppData();
   const [searchParams] = useSearchParams();
   const [to, setTo] = useState<string | null>(searchParams.get('to'));
   const [list, setList] = useState<RateList>();
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string>();
   const [removed, setRemoved] = useState<Rate | null>(null);
   const dismissRemoved = useCallback(() => setRemoved(null), []);
@@ -23,10 +34,9 @@ export function RatesScreen() {
 
   useEffect(load, [load]);
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
+    const values = new FormData(event.currentTarget);
     const rate = parseTypedAmount(String(values.get('rate')), rateDecimals, locale);
     if (!list || rate === null) {
       setError('Enter the rate as a positive number.');
@@ -35,10 +45,10 @@ export function RatesScreen() {
     try {
       await api.saveRate({ base: String(values.get('base')), quote: list.to, on: String(values.get('on')), rate });
       setError(undefined);
-      form.reset();
+      close();
       load();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(failureText(failure));
     }
   }
 
@@ -62,89 +72,88 @@ export function RatesScreen() {
 
   const missing = list.currencies.filter((item) => item.rate === null).map((item) => item.currency);
 
+  const choices = [...new Set([list.to, settings.baseCurrency, ...list.currencies.map((item) => item.currency)])].filter(
+    (code): code is string => !!code,
+  );
+
   return (
     <>
-      <h1>Exchange rates</h1>
-      <p className="lead">
-        Dabu fetches the European Central Bank&rsquo;s reference rates once a day. They cover about 30 currencies; add your own rate for any
-        other, or to use the rate your bank gave you.
-      </p>
+      <div className="page-head">
+        <Title
+          level={1}
+          help={
+            <>
+              Updated daily from the European Central Bank. If a currency is missing, or your bank gave you a different rate, add your own.
+            </>
+          }
+        >
+          Exchange rates
+        </Title>
+        <button className="button button-primary" type="button" onClick={() => setAdding(true)}>
+          <Plus size={18} />
+          Add rate
+        </button>
+      </div>
 
-      <section className="settings-section" aria-labelledby="current-rates">
-        <div className="panel-row">
-          <h2 id="current-rates">Rates to {list.to}</h2>
-          <label className="entry-field">
-            <span>Compare with</span>
-            <select value={list.to} onChange={(event) => setTo(event.target.value)}>
-              {[...new Set([list.to, settings.baseCurrency, ...list.currencies.map((item) => item.currency)])]
-                .filter((code): code is string => !!code)
-                .map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-            </select>
-          </label>
+      <section className="section" aria-labelledby="current-rates">
+        <div className="section-head">
+          <h2 id="current-rates" className="section-title">
+            In {list.to}
+          </h2>
+          {choices.length > 1 && (
+            <Select
+              label="Show rates in"
+              size="small"
+              options={choices.map((code) => ({ value: code, label: code }))}
+              value={list.to}
+              onChange={setTo}
+            />
+          )}
         </div>
         {list.currencies.length === 0 ? (
-          <p>All your accounts are in {list.to}, so no rate is needed.</p>
+          <p className="empty">All your accounts are in {list.to}, so there is nothing to convert.</p>
         ) : (
-          <table className="ledger-table">
-            <tbody>
-              {list.currencies.map((item) => (
-                <tr key={item.currency}>
-                  <td>1 {item.currency}</td>
-                  <td className="numeric amount">
-                    {item.rate ? `${formatRate(item.rate.rate, locale)} ${list.to}` : <span className="faint">Rate unavailable</span>}
-                  </td>
-                  <td>
-                    {item.rate &&
-                      `${item.rate.source === 'manual' ? 'Yours' : 'ECB'}, ${formatDate(item.rate.on, settings.dateFormat, locale)}`}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="rows group">
+            {list.currencies.map((item) => (
+              <li key={item.currency} className="row">
+                <span className="row-text">
+                  1 {item.currency}
+                  {item.rate && (
+                    <small>
+                      {item.rate.source === 'manual' ? 'Your rate' : 'Central bank'},{' '}
+                      {formatDate(item.rate.on, settings.dateFormat, locale)}
+                    </small>
+                  )}
+                </span>
+                {item.rate ? (
+                  <span className="amount">
+                    {formatRate(item.rate.rate, locale)} {list.to}
+                  </span>
+                ) : (
+                  <button className="button button-quiet" type="button" onClick={() => setAdding(true)}>
+                    Add rate
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
-      <form className="settings-section form settings-form" onSubmit={save} aria-label="Add a rate">
-        <h2>Add a rate</h2>
-        <label className="entry-field">
-          <span>1 unit of</span>
-          <input name="base" required pattern="[A-Z]{3}" maxLength={3} defaultValue={missing[0] ?? ''} />
-        </label>
-        <label className="entry-field">
-          <span>Is worth, in {list.to}</span>
-          <input name="rate" inputMode="decimal" required />
-        </label>
-        <label className="entry-field">
-          <span>On</span>
-          <input name="on" type="date" required defaultValue={today()} />
-        </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="form-actions">
-          <button className="button button-primary" type="submit">
-            Save rate
-          </button>
-        </div>
-      </form>
-
       {list.manual.length > 0 && (
-        <section className="settings-section" aria-labelledby="your-rates">
-          <h2 id="your-rates">Rates you added</h2>
-          <ul className="session-list">
+        <section className="section" aria-labelledby="your-rates">
+          <h2 id="your-rates" className="section-title">
+            Added by you
+          </h2>
+          <ul className="rows group">
             {list.manual.map((rate) => (
-              <li key={`${rate.base}-${rate.quote}-${rate.on}`}>
-                <span>
-                  1 {rate.base} = {formatRate(rate.rate, locale)} {rate.quote} on {formatDate(rate.on, settings.dateFormat, locale)}
+              <li key={`${rate.base}-${rate.quote}-${rate.on}`} className="row">
+                <span className="row-text">
+                  1 {rate.base} = {formatRate(rate.rate, locale)} {rate.quote}
+                  <small>{formatDate(rate.on, settings.dateFormat, locale)}</small>
                 </span>
-                <button className="button button-quiet" type="button" onClick={() => remove(rate)}>
-                  Remove
+                <button className="icon-button" type="button" aria-label={`Remove ${rate.base} rate`} onClick={() => remove(rate)}>
+                  <Trash size={18} />
                 </button>
               </li>
             ))}
@@ -152,7 +161,34 @@ export function RatesScreen() {
         </section>
       )}
 
-      {removed && <UndoToast message="Rate removed." onUndo={undoRemove} onDismiss={dismissRemoved} />}
+      {adding && (
+        <Sheet
+          title="New rate"
+          onClosed={() => {
+            setAdding(false);
+            setError(undefined);
+          }}
+        >
+          {(close) => (
+            <form className="form" onSubmit={(event) => save(event, close)} aria-label="New rate">
+              <SelectField
+                label="One"
+                name="base"
+                defaultValue={missing[0] ?? list.currencies[0]?.currency}
+                options={currencyOptions(currencies.filter((currency) => currency.code !== list.to))}
+              />
+              <Field label="Is worth" name="rate" unit={list.to} inputMode="decimal" required autoComplete="off" />
+              <DateField label="On" name="on" defaultValue={today()} />
+              <ErrorText>{error}</ErrorText>
+              <button className="button button-primary button-wide" type="submit">
+                Save
+              </button>
+            </form>
+          )}
+        </Sheet>
+      )}
+
+      {removed && <UndoToast message="Rate removed" onUndo={undoRemove} onDismiss={dismissRemoved} />}
     </>
   );
 }

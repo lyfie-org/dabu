@@ -37,20 +37,21 @@ const say = (reconciliation: Reconciliation) =>
 
 describe('statement check summary', () => {
   it('says when there is nothing to check against', () => {
-    expect(say(summary([], null, 4, 0))).toMatch(/^Not checked against a statement yet\./);
+    expect(say(summary([], null, 4, 0))).toMatch(/^Nothing to compare yet\./);
   });
 
   it('says how much is left to check after a match', () => {
     expect(say(summary([check('2026-10-31', '100.00', '100.00')], '2026-10-31', 3, 0))).toBe(
-      'Matches the statement to 2026-10-31. 3 entries since then are not checked yet.',
+      'Matches your bank up to 2026-10-31. 3 added since then.',
     );
   });
 
-  it('gives both balances, the rows waiting and the last match when they differ', () => {
+  it('gives both balances and the likely reason when they differ', () => {
     const statements = [check('2026-11-30', '900.00', '1000.00'), check('2026-10-31', '100.00', '100.00')];
 
     expect(say(summary(statements, '2026-10-31', 5, 2))).toBe(
-      'The statement to 2026-11-30 says ₹900.00; the ledger says ₹1000.00. 2 rows from it still wait for review. It last matched on 2026-10-31.',
+      'On 2026-11-30 your bank says ₹900.00, but Dabu has ₹1000.00. 2 from this statement are still to review.',
     );
+    expect(say(summary(statements, '2026-10-31', 5, 0))).toMatch(/It last matched on 2026-10-31\.$/);
   });
 });

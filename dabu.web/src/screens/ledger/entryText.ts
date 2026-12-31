@@ -16,7 +16,7 @@ export function describeEntry(
   categories: Map<string, CategoryNode>,
 ): string {
   if (isOpeningBalance(entry)) {
-    return 'Opening balance';
+    return 'Starting balance';
   }
 
   const own = entry.lines.find((line) => line.accountId === accountId);
@@ -35,9 +35,9 @@ function describeLine(line: EntryLine, outgoing: boolean, accounts: Map<string, 
       return outgoing ? `Transfer to ${name}` : `Transfer from ${name}`;
     }
     case 'category':
-      return categories.get(line.categoryId as string)?.path ?? 'A removed category';
+      return categories.get(line.categoryId as string)?.path ?? 'Removed category';
     default:
-      return 'Uncategorized';
+      return 'No category';
   }
 }
 

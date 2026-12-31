@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Dabu.Core.Audit;
+using Dabu.Core.Budgets;
 using Dabu.Core.Imports;
 using Dabu.Core.Imports.Formats;
 using Dabu.Core.Ledger;
@@ -46,6 +47,9 @@ Console.WriteLine($"Loaded {entryCount:N0} entries in {loadTime.Elapsed.TotalSec
 
 var entries = services.GetRequiredService<IEntryStore>();
 var accounts = services.GetRequiredService<IAccountStore>();
+var spending = services.GetRequiredService<ISpendingStore>();
+var everything = new SpendingScope(seed.HouseholdId, seed.AccountIds);
+var oneAccountHidden = new SpendingScope(seed.HouseholdId, seed.AccountIds[1..]);
 var middle = new EntryCursor(new DateOnly(2018, 6, 1), Guid.Empty);
 var results = new List<Measurement>
 {
@@ -59,6 +63,12 @@ var results = new List<Measurement>
         () => entries.SearchAsync(seed.HouseholdId, "\"salary\"* AND \"7\"*", seed.AccountIds, null, 50, CancellationToken.None)),
     await Measure.ReadAsync("Balances of every account", directory, 25, 15,
         () => accounts.BalancesAsync(seed.AccountIds, CancellationToken.None)),
+    await Measure.ReadAsync("A month from the 25th, 80 categories", directory, 25, 15,
+        () => spending.ByCategoryAsync(everything, seed.CategoryIds, new DateOnly(2025, 5, 25), new DateOnly(2025, 6, 24), 25, CancellationToken.None)),
+    await Measure.ReadAsync("A year from the 25th, 10 categories", directory, 25, 15,
+        () => spending.ByCategoryAsync(everything, seed.CategoryIds[..10], new DateOnly(2024, 4, 25), new DateOnly(2025, 4, 24), 25, CancellationToken.None)),
+    await Measure.ReadAsync("The same month with an account hidden", directory, 150, 35,
+        () => spending.ByCategoryAsync(oneAccountHidden, seed.CategoryIds, new DateOnly(2025, 5, 25), new DateOnly(2025, 6, 24), 25, CancellationToken.None)),
     await Measure.WritesAsync("Create one entry", 10, 200, index => entries.CreateAsync(
         Seed.Expense(seed, index), seed.Actor, CancellationToken.None)),
 };

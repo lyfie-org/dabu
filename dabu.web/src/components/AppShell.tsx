@@ -22,7 +22,7 @@ type AppShellProps = {
 const iconStyle = { size: 20, weight: 'regular' } as const;
 
 export function AppShell({ theme, onToggleTheme, onSignOut, banner, children }: AppShellProps) {
-  const { user, waiting, reloadWaiting } = useAppData();
+  const { user, accounts: owned, waiting, reloadWaiting } = useAppData();
   const { key } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -45,7 +45,7 @@ export function AppShell({ theme, onToggleTheme, onSignOut, banner, children }: 
             </ul>
             <p className="nav-heading">Organise</p>
             <ul className="nav-list">
-              {organising.map((destination) => (
+              {organising(owned.map((account) => account.currency)).map((destination) => (
                 <NavItem key={destination.path} destination={destination} />
               ))}
             </ul>

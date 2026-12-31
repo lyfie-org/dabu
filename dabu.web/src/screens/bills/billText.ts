@@ -7,6 +7,13 @@ export const cadenceLabels: Record<Cadence, string> = {
   Yearly: 'every year',
 };
 
+export const cadenceNames: Record<Cadence, string> = {
+  Weekly: 'Every week',
+  Monthly: 'Every month',
+  Quarterly: 'Every three months',
+  Yearly: 'Every year',
+};
+
 export function shiftMonth(month: string, offset: number): string {
   const [year, number] = month.split('-').map(Number);
   const date = new Date(Date.UTC(year, number - 1 + offset, 1));
@@ -21,10 +28,10 @@ export function statusText(bill: Bill, money: (amount: string) => string, date: 
   }
   switch (bill.status) {
     case 'Due':
-      return 'Due, not seen in the ledger yet';
+      return `Due ${date(bill.dueOn)}`;
     case 'Missed':
-      return 'Not seen in the ledger';
+      return `Was due ${date(bill.dueOn)}, no payment seen`;
     default:
-      return 'Coming up';
+      return `Coming up ${date(bill.dueOn)}`;
   }
 }

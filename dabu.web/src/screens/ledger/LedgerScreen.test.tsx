@@ -97,7 +97,7 @@ describe('ledger', () => {
 
     expect(cells).toEqual([
       ['2026-12-02', 'Corner shop', 'Food', '-₹450.00', '₹550.00'],
-      ['2026-12-01', 'Opening balance', 'Opening balance', '+₹1,000.00', '₹1,000.00'],
+      ['2026-12-01', 'Opening balance', 'Starting balance', '+₹1,000.00', '₹1,000.00'],
     ]);
   });
 
@@ -106,10 +106,11 @@ describe('ledger', () => {
     const user = userEvent.setup();
     renderLedger();
 
-    const quick = within(await screen.findByRole('form', { name: 'New entry' }));
-    await user.type(quick.getByLabelText('Payee'), 'Bakery');
-    await user.selectOptions(quick.getByRole('combobox', { name: 'Category' }), 'Food');
-    await user.type(quick.getByLabelText('Amount (INR)'), '120.5{Enter}');
+    const quick = within(await screen.findByRole('form', { name: 'New transaction' }));
+    await user.type(quick.getByLabelText('Paid to'), 'Bakery');
+    await user.click(quick.getByRole('combobox', { name: 'Category' }));
+    await user.click(quick.getByRole('option', { name: 'Food' }));
+    await user.type(quick.getByLabelText('Amount'), '120.5{Enter}');
 
     const posted = requests.find((request) => request.route === 'POST /api/v1/entries')?.body as { payee: string; lines: unknown[] };
     expect(posted.payee).toBe('Bakery');
@@ -117,7 +118,39 @@ describe('ledger', () => {
       { accountId: 'savings', amount: '-120.50' },
       { categoryId: 'food', amount: '120.50', currency: 'INR' },
     ]);
-    expect(quick.getByLabelText('Payee')).toHaveProperty('value', '');
+    expect(quick.getByLabelText('Paid to')).toHaveProperty('value', '');
+  });
+
+  it('files a new transaction under a day picked from the calendar', async () => {
+    const requests = server(() => [], { 'POST /api/v1/entries': (body: unknown) => ({ status: 201, json: body }) });
+    const user = userEvent.setup();
+    renderLedger();
+
+    const quick = within(await screen.findByRole('form', { name: 'New transaction' }));
+    await user.click(quick.getByRole('button', { name: 'Date' }));
+    const picked = within(quick.getAllByRole('gridcell')[10]).getByRole('button');
+    const day = picked.textContent;
+    await user.click(picked);
+    await user.type(quick.getByLabelText('Amount'), '80{Enter}');
+
+    const posted = requests.find((request) => request.route === 'POST /api/v1/entries')?.body as { bookedOn: string };
+    expect(Number(posted.bookedOn.slice(8))).toBe(Number(day));
+  });
+
+  it('opens a transaction to edit when its row is clicked', async () => {
+    const requests = server(() => [shop], { 'PUT /api/v1/entries/shop': (body: unknown) => ({ status: 200, json: body }) });
+    const user = userEvent.setup();
+    renderLedger();
+
+    await user.click(await screen.findByRole('button', { name: 'Corner shop' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Edit transaction' }));
+    await user.clear(sheet.getByLabelText('Amount'));
+    await user.type(sheet.getByLabelText('Amount'), '500');
+    await user.click(sheet.getByRole('button', { name: 'Save' }));
+
+    const saved = requests.find((request) => request.route === 'PUT /api/v1/entries/shop')?.body as { lines: { amount: string }[] };
+    expect(saved.lines.map((line) => line.amount)).toEqual(['-500.00', '500.00']);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('deletes the selected entry from the keyboard and can undo it', async () => {
@@ -166,12 +199,12 @@ describe('ledger', () => {
     const user = userEvent.setup();
     renderLedger();
 
-    const quick = within(await screen.findByRole('form', { name: 'New entry' }));
-    await user.type(quick.getByLabelText('Payee'), 'Train ticket');
-    await user.type(quick.getByLabelText('Amount (INR)'), '60{Enter}');
+    const quick = within(await screen.findByRole('form', { name: 'New transaction' }));
+    await user.type(quick.getByLabelText('Paid to'), 'Train ticket');
+    await user.type(quick.getByLabelText('Amount'), '60{Enter}');
 
-    expect(await screen.findByText('Waiting to sync')).toBeDefined();
-    expect(screen.getByText('1 change is waiting to sync.')).toBeDefined();
+    expect(await screen.findByText('Not synced yet')).toBeDefined();
+    expect(screen.getByText('1 change to sync')).toBeDefined();
     expect(JSON.parse(localStorage.getItem('dabu.outbox.asha') as string)).toHaveLength(1);
   });
 });

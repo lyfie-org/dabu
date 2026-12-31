@@ -197,6 +197,14 @@ code=$(status_of -X PUT -H 'Content-Type: application/json' \
 [[ $(json "$base/api/v1/bills") == '[]' ]] || fail "bills did not answer"
 pass
 
+step "A budget counts spending and the forecast answers"
+code=$(status_of -X PUT -H 'Content-Type: application/json' -d "{\"categoryId\":\"$category\",\"limit\":\"500\",\"rollover\":true}" \
+    "$base/api/v1/budgets/$(cat /proc/sys/kernel/random/uuid)")
+[[ $code == 204 ]] || fail "saving a budget returned $code"
+[[ $(json "$base/api/v1/budgets?month=2026-12") == *'"spent":{"amount":"120.50","currency":"INR"}'* ]] || fail "the budget did not count the expense"
+[[ $(json "$base/api/v1/forecast?days=30") == *'"points":['* ]] || fail "the forecast did not answer"
+pass
+
 step "The update status reports the running version"
 [[ $(json "$base/api/v1/updates") == *"\"currentVersion\":\"$(cat "$repo/VERSION")\""* ]] || fail "update status"
 pass

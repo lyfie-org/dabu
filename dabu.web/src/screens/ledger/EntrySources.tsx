@@ -4,7 +4,7 @@ import { useAppData } from '../../AppData';
 import { formatDate } from '../../dates';
 
 export function EntrySources({ entryId }: { entryId: string }) {
-  const { accounts, settings, locale } = useAppData();
+  const { settings, locale } = useAppData();
   const [sources, setSources] = useState<EntrySource[]>();
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [failed, setFailed] = useState(false);
@@ -19,21 +19,18 @@ export function EntrySources({ entryId }: { entryId: string }) {
   }, [entryId]);
 
   if (!sources) {
-    return failed ? <p className="faint">Could not load where this entry came from.</p> : null;
+    return failed ? <p className="faint">This couldn&rsquo;t be loaded.</p> : null;
   }
 
   const day = (instant: string) => formatDate(instant.slice(0, 10), settings.dateFormat, locale);
 
   return (
-    <section className="settings-section entry-sources" aria-labelledby="entry-sources-heading">
-      <h2 id="entry-sources-heading">Where this came from</h2>
-      {sources.length === 0 && <p className="lead">Entered by hand.</p>}
+    <div className="entry-sources">
+      {sources.length === 0 && <p>You added this by hand.</p>}
       {sources.map((source) => (
         <div key={source.rowId} className="entry-source">
           <p>
-            Line {source.lineNumber} of <a href={`/api/v1/files/${source.sha256}`}>{source.fileName}</a>, imported into{' '}
-            {accounts.find((account) => account.id === source.accountId)?.name} on {day(source.importedAt)}
-            {source.status === 'linked' ? ', matched to this entry' : ''}. Read with {source.parser}.
+            Line {source.lineNumber} of <a href={`/api/v1/files/${source.sha256}`}>{source.fileName}</a>, imported {day(source.importedAt)}
           </p>
           <dl className="source-cells">
             {source.cells.map((cell, index) =>
@@ -47,11 +44,7 @@ export function EntrySources({ entryId }: { entryId: string }) {
           </dl>
         </div>
       ))}
-      <p className="faint">
-        {revisions.length === 0
-          ? 'Not changed since it was recorded.'
-          : `Changed ${revisions.length} ${revisions.length === 1 ? 'time' : 'times'}, last on ${day(revisions[revisions.length - 1].recordedAt)}.`}
-      </p>
-    </section>
+      {revisions.length > 0 && <p className="faint">Last edited {day(revisions[revisions.length - 1].recordedAt)}</p>}
+    </div>
   );
 }

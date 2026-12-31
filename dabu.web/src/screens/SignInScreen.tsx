@@ -60,8 +60,8 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
     return (
       <GateForm
         key="code"
-        title="Two-step sign-in"
-        intro="Enter the 6-digit code from your authenticator app, or one of your recovery codes."
+        title="One more step"
+        intro="Enter the code from your authenticator app, or a recovery code."
         submitLabel="Continue"
         busyLabel="Checking"
         onSubmit={enterCode}
@@ -82,8 +82,8 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
   return (
     <GateForm
       key="password"
-      title="Sign in"
-      intro="Welcome back."
+      title="Welcome back"
+      intro="Sign in to dabu"
       submitLabel="Sign in"
       busyLabel="Signing in"
       onSubmit={signIn}

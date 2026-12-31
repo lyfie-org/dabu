@@ -1,158 +1,99 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { api, type AccountKind, type Reconciliation } from '../api';
+import { CaretRight, Plus } from '@phosphor-icons/react';
+import { accountKind } from '../accountKinds';
+import { api, type Account, type Reconciliation } from '../api';
 import { useAppData } from '../AppData';
-import { Field } from '../components/Field';
-import { SelectField } from '../components/SelectField';
-import { formatDate, today } from '../dates';
-import { uuidv7 } from '../ids';
-import { formatAmount, parseTypedAmount } from '../money';
-
-const kindLabels: Record<AccountKind, string> = {
-  bank: 'Bank account',
-  card: 'Credit card',
-  cash: 'Cash',
-  loan: 'Loan',
-  asset: 'Asset',
-  investment: 'Investment',
-};
+import { Sheet } from '../components/Sheet';
+import { formatDate } from '../dates';
+import { formatAmount } from '../money';
+import { AccountForm } from './AccountForm';
 
 export function AccountsScreen() {
-  const data = useAppData();
-  const [adding, setAdding] = useState(data.accounts.length === 0);
-  const [error, setError] = useState<string>();
-  const defaultCurrency = data.settings.baseCurrency ?? 'INR';
+  const { accounts } = useAppData();
+  const [adding, setAdding] = useState(false);
   const [checks, setChecks] = useState<Map<string, Reconciliation>>(new Map());
+  const open = accounts.filter((account) => !account.closed);
+  const closed = accounts.filter((account) => account.closed);
 
   useEffect(() => {
     api
       .reconciliations()
       .then((loaded) => setChecks(new Map(loaded.map((reconciliation) => [reconciliation.accountId, reconciliation]))))
       .catch(() => setChecks(new Map()));
-  }, [data.accounts]);
-
-  function checked(accountId: string) {
-    const reconciliation = checks.get(accountId);
-    if (!reconciliation?.latest) {
-      return { text: 'Not checked', mismatch: false };
-    }
-    const date = (isoDate: string) => formatDate(isoDate, data.settings.dateFormat, data.locale);
-    if (reconciliation.latest.matches) {
-      const unverified = reconciliation.unverified === 0 ? '' : ` · ${reconciliation.unverified} unverified`;
-      return { text: `Matches statement to ${date(reconciliation.latest.to)}${unverified}`, mismatch: false };
-    }
-    return { text: `Differs from statement of ${date(reconciliation.latest.to)}`, mismatch: true };
-  }
-
-  async function addAccount(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const currency = String(form.get('currency'));
-    const openingText = String(form.get('openingBalance')).trim();
-    const negative = openingText.startsWith('-');
-    const opening = openingText === '' ? null : parseTypedAmount(openingText.replace(/^-/, ''), data.exponentOf(currency), data.locale);
-    if (openingText !== '' && opening === null) {
-      setError(`Enter the opening balance as an amount in ${currency}.`);
-      return;
-    }
-    try {
-      await api.createAccount({
-        id: uuidv7(),
-        name: String(form.get('name')),
-        kind: String(form.get('kind')) as AccountKind,
-        currency,
-        openingBalance: opening === null ? null : `${negative ? '-' : ''}${opening}`,
-        openingOn: String(form.get('openingOn')) || null,
-      });
-      setError(undefined);
-      setAdding(false);
-      await data.reloadAccounts();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    }
-  }
+  }, [accounts]);
 
   return (
     <>
-      <div className="panel-row">
+      <div className="page-head">
         <h1>Accounts</h1>
-        {!adding && (
-          <button className="button button-primary" type="button" onClick={() => setAdding(true)}>
-            Add account
-          </button>
-        )}
+        <button className="button button-primary" type="button" onClick={() => setAdding(true)}>
+          <Plus size={18} />
+          Add account
+        </button>
       </div>
 
-      {adding && (
-        <form className="settings-section form settings-form" onSubmit={addAccount} aria-label="New account">
-          <Field label="Name" name="name" required maxLength={64} autoFocus />
-          <SelectField
-            label="Kind"
-            name="kind"
-            options={Object.entries(kindLabels).map(([value, label]) => ({ value, label }))}
-            defaultValue="bank"
-          />
-          <SelectField
-            label="Currency"
-            name="currency"
-            options={data.currencies.map((currency) => ({ value: currency.code, label: `${currency.code} · ${currency.name}` }))}
-            defaultValue={defaultCurrency}
-          />
-          <Field
-            label="Balance today"
-            name="openingBalance"
-            inputMode="decimal"
-            hint="Leave empty to start from zero. Use a minus sign for money owed."
-          />
-          <Field label="Balance on" name="openingOn" type="date" defaultValue={today()} />
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="form-actions">
-            <button className="button button-primary" type="submit">
-              Add account
-            </button>
-            {data.accounts.length > 0 && (
-              <button className="button button-quiet" type="button" onClick={() => setAdding(false)}>
-                Cancel
-              </button>
-            )}
-          </div>
-        </form>
+      {open.length === 0 && <p className="lead">Add your bank, card or cash to get started.</p>}
+      {open.length > 0 && <AccountList accounts={open} checks={checks} />}
+      {closed.length > 0 && (
+        <section className="section" aria-labelledby="closed-accounts">
+          <h2 id="closed-accounts" className="section-title">
+            Closed
+          </h2>
+          <AccountList accounts={closed} checks={checks} />
+        </section>
       )}
 
-      {data.accounts.length > 0 && (
-        <table className="ledger-table accounts-table">
-          <thead>
-            <tr>
-              <th scope="col">Account</th>
-              <th scope="col">Kind</th>
-              <th scope="col">Checked</th>
-              <th scope="col" className="numeric">
-                Balance
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.accounts.map((account) => (
-              <tr key={account.id} className={account.closed ? 'closed' : undefined}>
-                <td>
-                  <Link to={`/accounts/${account.id}`}>{account.name}</Link>
-                  {!account.mine && <span className="badge">Shared with you</span>}
-                  {account.closed && <span className="badge">Closed</span>}
-                </td>
-                <td>{kindLabels[account.kind]}</td>
-                <td className={checked(account.id).mismatch ? 'checked-cell mismatch' : 'checked-cell'}>
-                  {account.closed ? '' : checked(account.id).text}
-                </td>
-                <td className="numeric amount">{formatAmount(account.balances[0]?.amount ?? '0', account.currency, data.locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {adding && (
+        <Sheet title="New account" onClosed={() => setAdding(false)}>
+          {(close) => <AccountForm submitLabel="Add account" onAdded={close} />}
+        </Sheet>
       )}
     </>
+  );
+}
+
+function AccountList({ accounts, checks }: { accounts: Account[]; checks: Map<string, Reconciliation> }) {
+  const { locale } = useAppData();
+
+  return (
+    <ul className="rows group">
+      {accounts.map((account) => {
+        const { icon: KindIcon, label } = accountKind(account.kind);
+        return (
+          <li key={account.id}>
+            <Link to={`/accounts/${account.id}`} className="row row-link">
+              <span className="row-icon">
+                <KindIcon weight="duotone" />
+              </span>
+              <span className="row-text">
+                <span>
+                  {account.name}
+                  {!account.mine && <span className="badge">Shared with you</span>}
+                </span>
+                <small>
+                  <CheckText check={checks.get(account.id)} fallback={label} />
+                </small>
+              </span>
+              <span className="amount">{formatAmount(account.balances[0]?.amount ?? '0', account.currency, locale)}</span>
+              <CaretRight className="row-arrow" size={16} aria-hidden="true" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function CheckText({ check, fallback }: { check: Reconciliation | undefined; fallback: string }) {
+  const { settings, locale } = useAppData();
+  if (!check?.latest) {
+    return fallback;
+  }
+  const on = formatDate(check.latest.to, settings.dateFormat, locale);
+  return check.latest.matches ? (
+    `Matches your statement of ${on}`
+  ) : (
+    <span className="mismatch">Doesn&rsquo;t match your statement of {on}</span>
   );
 }

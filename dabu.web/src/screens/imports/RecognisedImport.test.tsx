@@ -53,7 +53,7 @@ describe('recognised statement', () => {
     );
 
     expect(screen.getByRole('columnheader', { name: 'Amount' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Choose the columns myself' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Looks wrong? Set the columns yourself' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Import' }));
 
     expect(imported).toHaveBeenCalledWith('batch-1');
@@ -73,7 +73,7 @@ describe('recognised statement', () => {
       />,
     );
 
-    expect(screen.getByRole('alert').textContent).toBe('This statement is in USD, but Checking is kept in INR. Choose another account.');
+    expect(screen.getByRole('alert').textContent).toBe('This statement is in USD, but Checking is in INR. Choose another account.');
     expect(screen.getByRole('button', { name: 'Import' }).hasAttribute('disabled')).toBe(true);
   });
 });

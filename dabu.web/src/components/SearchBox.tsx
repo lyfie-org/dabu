@@ -25,8 +25,8 @@ export function SearchBox() {
         ref={searchBox}
         name="q"
         type="search"
-        aria-label="Search entries"
-        placeholder="Search entries"
+        aria-label="Search transactions"
+        placeholder="Search transactions"
         defaultValue={searchParams.get('q') ?? ''}
       />
       <kbd aria-hidden="true">/</kbd>

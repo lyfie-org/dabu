@@ -44,3 +44,13 @@ export function formatAmount(amount: string, currency: string, locale?: string, 
 export function formatRate(rate: string, locale?: string) {
   return new Intl.NumberFormat(locale, { maximumSignificantDigits: 6 }).format(rate as Intl.StringNumericLiteral);
 }
+
+export function formatWhole(amount: string, currency: string, locale?: string, notation: 'standard' | 'compact' = 'standard') {
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    notation,
+    maximumFractionDigits: notation === 'compact' ? 1 : 0,
+  }).format(amount as Intl.StringNumericLiteral);
+}

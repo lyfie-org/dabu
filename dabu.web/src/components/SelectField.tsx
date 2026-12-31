@@ -1,28 +1,13 @@
-import { useId, type SelectHTMLAttributes } from 'react';
+import { useId } from 'react';
+import { FieldShell, type FieldText } from './FieldShell';
+import { Select, type SelectProps } from './Select';
 
-export type Option = {
-  value: string;
-  label: string;
-};
-
-type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & {
-  label: string;
-  options: Option[];
-};
-
-export function SelectField({ label, options, ...select }: SelectFieldProps) {
+export function SelectField({ label, help, hint, className, ...select }: FieldText & Omit<SelectProps, 'id'>) {
   const id = useId();
 
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <select id={id} {...select}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <FieldShell id={id} label={label} help={help} hint={hint} className={className}>
+      <Select id={id} label={label} {...select} />
+    </FieldShell>
   );
 }

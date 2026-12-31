@@ -3,10 +3,10 @@ import type { ColumnMapping } from '../../api';
 export type ColumnRole = 'ignore' | 'date' | 'amount' | 'direction' | 'debit' | 'credit' | 'payee' | 'memo' | 'reference' | 'balance';
 
 export const roleLabels: Record<ColumnRole, string> = {
-  ignore: 'Ignore',
+  ignore: 'Skip',
   date: 'Date',
   amount: 'Amount',
-  direction: 'Dr or Cr',
+  direction: 'Debit or credit',
   debit: 'Money out',
   credit: 'Money in',
   payee: 'Payee',
@@ -77,16 +77,16 @@ export function assignRole(mapping: MappingDraft, column: number, role: ColumnRo
 
 export function completeMapping(mapping: MappingDraft): { mapping: ColumnMapping } | { error: string } {
   if (mapping.dateColumn === null) {
-    return { error: 'Pick the column with the date.' };
+    return { error: 'Choose the date column.' };
   }
   if (mapping.payeeColumn === null) {
-    return { error: 'Pick the column that says who was paid or what it was for.' };
+    return { error: 'Choose the payee column.' };
   }
   if (mapping.amountColumn === null && mapping.debitColumn === null && mapping.creditColumn === null) {
-    return { error: 'Pick the amount column, or the columns for money out and money in.' };
+    return { error: 'Choose the amount column, or the ones for money out and money in.' };
   }
   if (mapping.directionColumn !== null && mapping.amountColumn === null) {
-    return { error: 'A column that says Dr or Cr goes with a single amount column.' };
+    return { error: 'A debit or credit column needs a single amount column with it.' };
   }
   return { mapping: { ...mapping, dateColumn: mapping.dateColumn, payeeColumn: mapping.payeeColumn } };
 }

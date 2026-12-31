@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Trash } from '@phosphor-icons/react';
 import { api, type SecurityOverview } from '../../api';
 import { Field } from '../../components/Field';
 import { browserSupportsPasskeys, createPasskey, describePasskeyFailure } from '../../passkeys';
@@ -14,14 +15,6 @@ type Step = { kind: 'idle' } | { kind: 'add' } | { kind: 'remove'; id: string };
 
 export function PasskeyPanel({ overview, onChanged }: PasskeyPanelProps) {
   const [step, setStep] = useState<Step>({ kind: 'idle' });
-
-  if (!overview.passkeysSupported) {
-    return <p>Passkeys need a secure connection. Open Dabu through an https:// address to use them.</p>;
-  }
-
-  if (!browserSupportsPasskeys()) {
-    return <p>This browser cannot use passkeys.</p>;
-  }
 
   async function add(password: string, form: FormData) {
     const options = await api.passkeyRegistrationOptions(password);
@@ -39,52 +32,74 @@ export function PasskeyPanel({ overview, onChanged }: PasskeyPanelProps) {
     onChanged();
   }
 
+  if (step.kind === 'remove') {
+    return (
+      <PasswordPrompt
+        title="Remove passkey"
+        actionLabel="Remove"
+        busyLabel="Removing"
+        onConfirm={(password) => remove(step.id, password)}
+        onCancel={() => setStep({ kind: 'idle' })}
+      />
+    );
+  }
+
+  if (step.kind === 'add') {
+    return (
+      <PasswordPrompt
+        title="New passkey"
+        actionLabel="Continue"
+        busyLabel="Waiting for your device"
+        onConfirm={add}
+        onCancel={() => setStep({ kind: 'idle' })}
+      >
+        <Field label="Name" name="name" defaultValue={deviceName(navigator.userAgent)} required maxLength={64} />
+      </PasswordPrompt>
+    );
+  }
+
+  const available = overview.passkeysSupported && browserSupportsPasskeys();
+
   return (
     <>
-      {overview.passkeys.length > 0 && (
-        <ul className="passkey-list">
-          {overview.passkeys.map((passkey) => (
-            <li key={passkey.id}>
-              <div>
-                <div>{passkey.name}</div>
-                <div className="session-meta">
-                  Added {new Date(passkey.createdAt).toLocaleDateString()}
-                  {passkey.lastUsedAt && ` · last used ${new Date(passkey.lastUsedAt).toLocaleDateString()}`}
-                </div>
-              </div>
-              <button className="button button-quiet" type="button" onClick={() => setStep({ kind: 'remove', id: passkey.id })}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {step.kind === 'remove' && (
-        <PasswordPrompt
-          actionLabel="Remove passkey"
-          busyLabel="Removing"
-          onConfirm={(password) => remove(step.id, password)}
-          onCancel={() => setStep({ kind: 'idle' })}
-        />
-      )}
-      {step.kind === 'add' && (
-        <PasswordPrompt
-          actionLabel="Add passkey"
-          busyLabel="Waiting for your device"
-          onConfirm={add}
-          onCancel={() => setStep({ kind: 'idle' })}
-        >
-          <Field label="Name for this passkey" name="name" defaultValue={deviceName(navigator.userAgent)} required maxLength={64} />
-        </PasswordPrompt>
-      )}
-      {step.kind === 'idle' && (
-        <div className="panel-row">
-          {overview.passkeys.length === 0 && <p>Sign in with your fingerprint, face or device PIN instead of a password.</p>}
+      <div className="row">
+        <span className="row-text">
+          Passkeys
+          <small>{describeAvailability(overview.passkeysSupported)}</small>
+        </span>
+        {available && (
           <button className="button button-quiet" type="button" onClick={() => setStep({ kind: 'add' })}>
-            Add a passkey
+            Add
+          </button>
+        )}
+      </div>
+      {overview.passkeys.map((passkey) => (
+        <div key={passkey.id} className="row row-inset">
+          <span className="row-text">
+            {passkey.name}
+            <small>
+              {passkey.lastUsedAt
+                ? `Last used ${new Date(passkey.lastUsedAt).toLocaleDateString()}`
+                : `Added ${new Date(passkey.createdAt).toLocaleDateString()}`}
+            </small>
+          </span>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label={`Remove ${passkey.name}`}
+            onClick={() => setStep({ kind: 'remove', id: passkey.id })}
+          >
+            <Trash size={18} />
           </button>
         </div>
-      )}
+      ))}
     </>
   );
+}
+
+function describeAvailability(secure: boolean): string {
+  if (!secure) {
+    return 'Open Dabu over https:// to use these';
+  }
+  return browserSupportsPasskeys() ? 'Sign in with your face, fingerprint or PIN' : 'This browser doesn’t support them';
 }

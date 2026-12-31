@@ -1,39 +1,16 @@
-import { Link } from 'react-router';
-import { Bank, Tray, UploadSimple } from '@phosphor-icons/react';
 import { Coin } from '../../components/Coin';
-
-const steps = [
-  { to: '/accounts', icon: Bank, title: 'Add an account', text: 'Name it and give today’s balance. Everything else hangs off it.' },
-  { to: '/import', icon: UploadSimple, title: 'Bring in a statement', text: 'CSV, Excel, PDF, OFX and more. Nothing leaves your server.' },
-  { to: '/review', icon: Tray, title: 'Review what came in', text: 'Confirm payees and categories once; rules remember the rest.' },
-];
+import { AccountForm } from '../AccountForm';
 
 export function Welcome({ name }: { name: string }) {
   return (
     <div className="welcome">
-      <Coin size={72} />
-      <p className="eyebrow">Welcome to dabu</p>
-      <h1>Hello, {name}</h1>
-      <p className="lead">
-        Start by <Link to="/accounts">adding an account</Link> with today&rsquo;s balance.
-      </p>
-      <ol className="welcome-steps">
-        {steps.map(({ to, icon: Icon, title, text }, index) => (
-          <li key={to}>
-            <Link to={to} className="destination">
-              <span className="destination-icon">
-                <Icon weight="duotone" size={22} />
-              </span>
-              <span className="destination-text">
-                <strong>
-                  {index + 1}. {title}
-                </strong>
-                <small>{text}</small>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <Coin size={76} />
+      <h1>Welcome, {name}</h1>
+      <p className="lead">Start with one account. You can add the rest whenever you like.</p>
+      <section className="card welcome-card" aria-label="Your first account">
+        <AccountForm submitLabel="Continue" />
+      </section>
+      <p className="faint">Everything you enter stays on this server.</p>
     </div>
   );
 }

@@ -9,6 +9,8 @@ import { CategoriesScreen } from './screens/CategoriesScreen';
 import { HomeScreen } from './screens/home/HomeScreen';
 import { ImportScreen } from './screens/imports/ImportScreen';
 import { BillsScreen } from './screens/bills/BillsScreen';
+import { BudgetsScreen } from './screens/budgets/BudgetsScreen';
+import { ForecastScreen } from './screens/forecast/ForecastScreen';
 import { ReviewScreen } from './screens/imports/ReviewScreen';
 import { LedgerScreen } from './screens/ledger/LedgerScreen';
 import { RatesScreen } from './screens/RatesScreen';
@@ -91,6 +93,8 @@ export function App() {
                 <Route path="/review" element={<ReviewScreen />} />
                 <Route path="/rules" element={<RulesScreen />} />
                 <Route path="/bills" element={<BillsScreen />} />
+                <Route path="/budgets" element={<BudgetsScreen />} />
+                <Route path="/forecast" element={<ForecastScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
@@ -101,7 +105,7 @@ export function App() {
     case 'unavailable':
       return (
         <main className="gate">
-          <p role="alert">Dabu is not answering: {view.message}</p>
+          <p role="alert">Dabu isn&rsquo;t answering. {view.message}</p>
         </main>
       );
   }

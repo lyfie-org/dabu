@@ -1,5 +1,12 @@
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import { api, type Account, type DateOrder, type ImportProfile, type UploadedFile } from '../../api';
+import { Disclosure } from '../../components/Disclosure';
+import { ErrorText } from '../../components/ErrorText';
+import { Field } from '../../components/Field';
+import { Select } from '../../components/Select';
+import { SelectField } from '../../components/SelectField';
+import { Switch } from '../../components/Switch';
+import { failureText } from '../../failure';
 import { uuidv7 } from '../../ids';
 import { assignRole, completeMapping, fitsColumns, roleLabels, roleOf, type ColumnRole, type MappingDraft } from './columnRoles';
 
@@ -47,7 +54,7 @@ export function MappingForm({ file, account, initial, profiles, password, onImpo
       link.click();
       URL.revokeObjectURL(link.href);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(failureText(failure));
     }
   }
 
@@ -74,91 +81,39 @@ export function MappingForm({ file, account, initial, profiles, password, onImpo
       });
       onImported(batch.id);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(failureText(failure));
       setBusy(false);
     }
   }
 
   return (
-    <form className="settings-section form" onSubmit={submit} aria-label="Match the columns">
-      <h2>
-        {file.name} into {account.name}
-      </h2>
-      <p className="lead">
-        Tell Dabu what each column holds. Amounts are in {account.currency}. {file.rowCount} rows in the file
-        {file.rows.length < file.rowCount ? `; the first ${file.rows.length} are shown` : ''}.
-      </p>
-      {!file.recognised && (
-        <p className="faint">
-          Dabu does not know this layout yet. To help add it, share a{' '}
-          <a href={`/api/v1/files/${file.sha256}/scrambled`} download onClick={password ? downloadScrambled : undefined}>
-            scrambled copy
-          </a>
-          : names and numbers are replaced with random ones, while dates and column names stay. Look through it before you share it.
-        </p>
-      )}
-      <div className="mapping-options">
-        {usableProfiles.length > 0 && (
-          <label className="entry-field">
-            <span>Saved columns</span>
-            <select value={profileId} onChange={(event) => chooseProfile(event.target.value)}>
-              <option value="">None</option>
-              {usableProfiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className="entry-field">
-          <span>Rows to skip at the top</span>
-          <input
-            type="number"
-            min={0}
-            max={100}
-            value={mapping.headerRows}
-            onChange={(event) => update({ headerRows: Math.max(0, Number(event.target.value)) })}
-          />
-        </label>
-        <label className="entry-field">
-          <span>Dates are written</span>
-          <select value={mapping.dateOrder} onChange={(event) => update({ dateOrder: event.target.value as DateOrder })}>
-            {dateOrders.map((order) => (
-              <option key={order.value} value={order.value}>
-                {order.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="check-field">
-          <input type="checkbox" checked={mapping.decimalComma} onChange={(event) => update({ decimalComma: event.target.checked })} />
-          <span>Amounts use a comma for decimals (1.234,56)</span>
-        </label>
-        <label className="check-field">
-          <input type="checkbox" checked={mapping.negateAmounts} onChange={(event) => update({ negateAmounts: event.target.checked })} />
-          <span>Spending is shown as a positive amount</span>
-        </label>
+    <form className="card form" onSubmit={submit} aria-label="Match the columns">
+      <div>
+        <h2>What&rsquo;s in each column?</h2>
+        <p className="lead">Dabu needs the date, the payee and the amount. The rest is optional.</p>
       </div>
+      {usableProfiles.length > 0 && (
+        <SelectField
+          label="Use saved columns"
+          value={profileId}
+          onChange={chooseProfile}
+          options={[{ value: '', label: 'None' }, ...usableProfiles.map((profile) => ({ value: profile.id, label: profile.name }))]}
+        />
+      )}
 
       <div className="mapping-preview">
         <table className="ledger-table">
           <thead>
             <tr>
-              <th scope="col">Line</th>
               {columns.map((column) => (
                 <th scope="col" key={column}>
-                  <select
-                    aria-label={`Column ${column + 1}`}
+                  <Select
+                    label={`Column ${column + 1}`}
+                    size="small"
                     value={roleOf(mapping, column)}
-                    onChange={(event) => setMapping(assignRole(mapping, column, event.target.value as ColumnRole))}
-                  >
-                    {(Object.keys(roleLabels) as ColumnRole[]).map((role) => (
-                      <option key={role} value={role}>
-                        {roleLabels[role]}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(role) => setMapping(assignRole(mapping, column, role as ColumnRole))}
+                    options={(Object.keys(roleLabels) as ColumnRole[]).map((role) => ({ value: role, label: roleLabels[role] }))}
+                  />
                 </th>
               ))}
             </tr>
@@ -166,7 +121,6 @@ export function MappingForm({ file, account, initial, profiles, password, onImpo
           <tbody>
             {file.rows.map((row, index) => (
               <tr key={index} className={index < mapping.headerRows ? 'skipped' : undefined}>
-                <td className="numeric faint">{index + 1}</td>
                 {columns.map((column) => (
                   <td key={column} className={roleOf(mapping, column) === 'ignore' ? 'faint' : undefined}>
                     {row[column] ?? ''}
@@ -178,28 +132,63 @@ export function MappingForm({ file, account, initial, profiles, password, onImpo
         </table>
       </div>
 
-      <label className="entry-field">
-        <span>Remember these columns as (optional)</span>
-        <input
-          value={profileName}
-          maxLength={64}
-          placeholder="For example: My bank, savings CSV"
-          onChange={(event) => setProfileName(event.target.value)}
+      <Disclosure summary="Fine-tune how it is read">
+        <div className="field-pair">
+          <Field
+            label="Rows to skip"
+            type="number"
+            min={0}
+            max={100}
+            value={mapping.headerRows}
+            onChange={(event) => update({ headerRows: Math.max(0, Number(event.target.value)) })}
+            help="Headings at the top that are not transactions. Skipped rows are crossed out above."
+          />
+          <SelectField
+            label="Dates are written"
+            value={mapping.dateOrder}
+            onChange={(dateOrder) => update({ dateOrder: dateOrder as DateOrder })}
+            options={dateOrders}
+          />
+        </div>
+        <Switch
+          label="Decimals use a comma, like 1.234,56"
+          checked={mapping.decimalComma}
+          onChange={(decimalComma) => update({ decimalComma })}
         />
-      </label>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+        <Switch
+          label="Spending is shown without a minus sign"
+          checked={mapping.negateAmounts}
+          onChange={(negateAmounts) => update({ negateAmounts })}
+        />
+      </Disclosure>
+
+      <Field
+        label="Remember this layout as"
+        value={profileName}
+        maxLength={64}
+        placeholder="Optional"
+        onChange={(event) => setProfileName(event.target.value)}
+      />
+      <ErrorText>{error}</ErrorText>
       <div className="form-actions">
         <button className="button button-primary" type="submit" disabled={busy}>
           {busy ? 'Importing…' : 'Import'}
         </button>
         <button className="button button-quiet" type="button" onClick={onBack}>
-          Choose another file
+          Back
         </button>
       </div>
+      {!file.recognised && (
+        <Disclosure summary="Help Dabu learn this bank">
+          <p>
+            Download a{' '}
+            <a href={`/api/v1/files/${file.sha256}/scrambled`} download onClick={password ? downloadScrambled : undefined}>
+              scrambled copy
+            </a>{' '}
+            to share with the project. Names and numbers are replaced, dates and headings stay. Look it over before you share it.
+          </p>
+        </Disclosure>
+      )}
     </form>
   );
 }
